@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ukm_hub/core/routing/app_routes.dart';
-import 'package:ukm_hub/screens/home_screen.dart';
+import 'package:ukm_hub/routing/app_routes.dart';
+import 'package:ukm_hub/ui/home/widgets/home_screen.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
 /// Test integrasi: Home (Modul 2) -> tab UKM (Modul 1) dan Home -> Oprec (Modul 3).
@@ -39,7 +39,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump(const Duration(seconds: 3)); // tunggu loading dummy
 
-    await tester.tap(find.text('UKM'));
+    await tester.tap(find.byIcon(Icons.apartment_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text('Jelajahi UKM'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
       300,
       scrollable: find
           .descendant(
-            of: find.byType(ListView),
+            of: find.byType(SingleChildScrollView),
             matching: find.byType(Scrollable),
           )
           .first,

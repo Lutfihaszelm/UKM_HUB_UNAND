@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ukm_hub/features/jelajahi_ukm/application/jelajahi_ukm_provider.dart';
-import 'package:ukm_hub/features/jelajahi_ukm/application/repository_providers.dart';
-import 'package:ukm_hub/features/jelajahi_ukm/data/ukm_dummy_data.dart';
-import 'package:ukm_hub/features/jelajahi_ukm/data/ukm_repository.dart';
-import 'package:ukm_hub/features/jelajahi_ukm/presentation/screens/jelajahi_ukm_screen.dart';
+import 'package:ukm_hub/ui/jelajahi_ukm/view_models/jelajahi_ukm_provider.dart';
+import 'package:ukm_hub/config/modul1_providers.dart';
+import 'package:ukm_hub/data/model/ukm_dummy_data.dart';
+import 'package:ukm_hub/data/repositories/ukm_repository.dart';
+import 'package:ukm_hub/ui/jelajahi_ukm/widgets/jelajahi_ukm_screen.dart';
 
 void main() {
   group('Jelajahi UKM – search/filter logic', () {
