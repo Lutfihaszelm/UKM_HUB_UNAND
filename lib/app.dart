@@ -1,14 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/routing/app_routes.dart';
-import 'theme/app_theme.dart';
+import 'package:ukm_hub/data/services/notification_polling_service.dart';
+import 'package:ukm_hub/routing/app_routes.dart';
+import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
+import 'package:ukm_hub/ui/core/themes/app_theme.dart';
+import 'package:ukm_hub/ui/jelajahi_ukm/view_models/notification_provider.dart';
 
-class UkmHubApp extends StatelessWidget {
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+class UkmHubApp extends ConsumerStatefulWidget {
   const UkmHubApp({super.key});
+
+  @override
+  ConsumerState<UkmHubApp> createState() => _UkmHubAppState();
+}
+
+class _UkmHubAppState extends ConsumerState<UkmHubApp> {
+  @override
+  void initState() {
+    super.initState();
+    final polling = NotificationPollingService.instance;
+    polling.navigatorKey = appNavigatorKey;
+    polling.onNotificationsUpdated = () {
+      if (mounted) {
+        ref.invalidate(notificationListProvider);
+      }
+    };
+
+    AuthController.onSessionStarted = () => polling.start();
+    AuthController.onSessionEnded = () => polling.stop();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: 'UKM Hub Unand',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
