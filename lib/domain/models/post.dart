@@ -82,20 +82,23 @@ class Post {
 
   /// Mengonversi postingan kategori `oprec` menjadi [OprecPost] agar dapat
   /// langsung dibuka di `OprecDetailScreen` (Modul 3, FR-06).
+  /// Mendukung field resmi `docs/api-contract.md` (`close_at`, `poster_url`,
+  /// `required_files`) sekaligus alias fallback (`close_date`, `file_slots`).
   OprecPost? toOprecPost() {
     if (category != 'oprec') return null;
     final oprec = oprecRaw;
-    final closeDate = DateTime.tryParse(
-          (oprec?['close_date'] ?? '').toString(),
-        )?.toLocal() ??
+    final rawClose = oprec?['close_at'] ?? oprec?['close_date'];
+    final closeDate = DateTime.tryParse((rawClose ?? '').toString())?.toLocal() ??
         publishedAt.add(const Duration(days: 30));
-    final rawSlots = oprec?['file_slots'];
+    final rawSlots = oprec?['required_files'] ?? oprec?['file_slots'];
     final requiredFiles = rawSlots is List
         ? rawSlots
               .whereType<Map>()
               .map((s) => RequiredFile.fromJson(Map<String, dynamic>.from(s)))
               .toList(growable: false)
         : const <RequiredFile>[];
+    final resolvedPoster =
+        ApiConfig.resolveMediaUrl(oprec?['poster_url'] as String?) ?? bannerUrl;
 
     return OprecPost(
       id: id,
@@ -104,7 +107,7 @@ class Post {
       description: readableContent,
       closeDate: closeDate,
       logoUKM: author.logoUrl,
-      posterAsset: bannerUrl,
+      posterAsset: resolvedPoster,
       requirements: _stringList(oprec?['requirements']),
       requiredFiles: requiredFiles,
       terms: _stringList(oprec?['terms']),

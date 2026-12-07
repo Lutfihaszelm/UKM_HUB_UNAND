@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.ukm_hub"
-    compileSdk = maxOf(37, flutter.compileSdkVersion)
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
