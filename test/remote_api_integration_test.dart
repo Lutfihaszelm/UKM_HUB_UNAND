@@ -246,11 +246,13 @@ void main() {
               'content': 'Deskripsi lengkap pendaftaran AIESEC.',
               'published_at': '2026-04-01T08:00:00Z',
               'oprec': {
-                'is_open': true,
-                'close_date': '2026-12-31T23:59:59Z',
+                'open_at': '2026-04-01T00:00:00Z',
+                'close_at': '2026-12-31T23:59:59Z',
+                'poster_url': '/uploads/public/images/aiesec_poster.png',
+                'is_closed': false,
                 'requirements': ['Mahasiswa aktif Unand'],
                 'terms': ['Bersedia mengikuti seleksi'],
-                'file_slots': [
+                'required_files': [
                   {
                     'id': 'slot-cv',
                     'label': 'CV Terbaru',
