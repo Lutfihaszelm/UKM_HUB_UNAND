@@ -19,7 +19,9 @@ import 'package:ukm_hub/routing/app_routes.dart';
 /// - Tanpa Firebase / FCM.
 /// - Memakai Android Foreground Service (`dataSync`) + `Timer.periodic` 30 detik.
 /// - Polling pertama sesudah login hanya menyimpan `meta.server_time` dari
-///   `GET /notifications?limit=1` agar notifikasi lama tidak memicu popup ulang.
+///   `GET /notifications?limit=50` dan menandai id-nya sebagai sudah tampil, agar
+///   notifikasi lama (termasuk yang masuk jendela tumpang tindih 1 menit) tidak
+///   memicu popup.
 /// - Polling berikutnya mengirim `?since=<server_time - 1 menit>` dan menampilkan
 ///   notifikasi baru lewat `flutter_local_notifications`. Notifikasi yang sudah
 ///   pernah tampil (id disimpan di shared_preferences) tidak ditampilkan lagi.
@@ -141,7 +143,7 @@ class NotificationPollingService {
 
       // Polling pertama setelah login: rekam anchor `server_time` saja.
       if (savedSince == null || savedSince.isEmpty) {
-        final initialPage = await repository.fetchNotifications(limit: 1);
+        final initialPage = await repository.fetchNotifications(limit: 50);
         await StorageService.instance.setLastNotificationServerTime(
           initialPage.serverTime.toUtc().toIso8601String(),
         );

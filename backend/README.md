@@ -31,11 +31,31 @@ Server REST API untuk aplikasi mobile **UKM Hub Unand** (Modul 1, 2, 3) dan **We
 | `npm run db:reset` | Mereset ulang seluruh skema database & menjalankan ulang *seed data* |
 | `npm test` | Menjalankan pengujian otomatis ke seluruh modul API. Test memeriksa jumlah data seed (mis. 20 UKM, 13 post), jadi jalankan `npm run db:reset` dulu bila database sudah dipakai untuk demo |
 
+### Menjalankan test tanpa menghapus data demo
+
+`npm test` memakai database yang tertulis di `.env`. Agar data di `ukm_hub_unand` tetap utuh, arahkan test ke database terpisah (dibuat otomatis oleh `db:reset`):
+
+```powershell
+# PowerShell
+$env:DB_NAME="ukm_hub_unand_test"; npm run db:reset; npm test; Remove-Item Env:DB_NAME
+```
+
+```bash
+# Git Bash
+DB_NAME=ukm_hub_unand_test npm run db:reset && DB_NAME=ukm_hub_unand_test npm test
+```
+
+## Aturan Tambahan di Luar Teks Kontrak (keputusan tim, 9 Des 2026)
+
+- **Post terjadwal.** Post dengan `published_at` di masa depan belum muncul di endpoint mobile (feed, detail, oprec, like, komentar) dan notifikasi `new_post`-nya baru terlihat saat waktu tayang. Website admin (A4) tetap menampilkannya.
+- **Oprec belum dibuka.** Mendaftar sebelum `open_at` ditolak `409 OPREC_CLOSED` dengan pesan "Pendaftaran belum dibuka.", dan `GET /oprec?status=open` hanya berisi oprec yang `open_at <= sekarang <= close_at`.
+- Keduanya diuji di `tests/stage6_jadwal.test.js`.
+
 ## Akun Uji Bawaan (`seed.js`)
 
 | Peran | NIM | Email | Password | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | Mahasiswa 1 | `2411522013` | `aldo@student.unand.ac.id` | `password123` | Follow AIESEC & Neo Telemetri |
-| Mahasiswa 2 | `2411521002` | `farrel@student.unand.ac.id` | `password123` | Mahasiswa biasa |
+| Mahasiswa 2 | `2411521002` | `farrel@student.unand.ac.id` | `password123` | Follow AIESEC & Neo Telemetri |
 | Pengurus UKM | `2411522010` | `lutfi@student.unand.ac.id` | `password123` | Admin AIESEC & Neo Telemetri (`ukm_admins`) |
 | Superadmin | `2400000001` | `superadmin@unand.ac.id` | `admin12345` | `is_superadmin = true` (mengelola seluruh UKM) |
