@@ -22,12 +22,20 @@ const app = express();
 
 // Middleware dasar
 app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+// Body JSON terbesar hanya teks (komentar maks 1000 karakter, form admin);
+// berkas selalu lewat multipart/Multer dengan batasnya sendiri.
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Penyajian berkas publik (logo UKM, banner, lampiran post, poster oprec).
 // Catatan NFR-04: folder uploads/private TIDAK disajikan publik!
-app.use('/uploads/public', express.static(env.uploadsPublicDir));
+// nosniff: browser wajib memakai Content-Type dari ekstensi, tidak menebak isi berkas.
+app.use(
+  '/uploads/public',
+  express.static(env.uploadsPublicDir, {
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  })
+);
 
 // Endpoint cek kesehatan server & koneksi PostgreSQL
 app.get(

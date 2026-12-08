@@ -7,6 +7,7 @@ const {
   sendList,
   parsePagination,
   isUuid,
+  charLength,
 } = require('../../utils/response');
 const { requireAuth } = require('../../middlewares/auth.middleware');
 
@@ -181,9 +182,10 @@ router.put(
     const postId = req.params.id;
     if (!isUuid(postId)) throw Errors.notFound();
 
-    const exists = await db.query('SELECT 1 FROM posts WHERE id = $1', [
-      postId,
-    ]);
+    const exists = await db.query(
+      'SELECT 1 FROM posts WHERE id = $1 AND published_at <= now()',
+      [postId]
+    );
     if (exists.rowCount === 0) throw Errors.notFound();
 
     await db.query(
@@ -215,9 +217,10 @@ router.delete(
     const postId = req.params.id;
     if (!isUuid(postId)) throw Errors.notFound();
 
-    const exists = await db.query('SELECT 1 FROM posts WHERE id = $1', [
-      postId,
-    ]);
+    const exists = await db.query(
+      'SELECT 1 FROM posts WHERE id = $1 AND published_at <= now()',
+      [postId]
+    );
     if (exists.rowCount === 0) throw Errors.notFound();
 
     await db.query(
@@ -252,7 +255,7 @@ router.get(
       `SELECT p.id, p.ukm_id, u.name AS ukm_name
        FROM posts p
        JOIN ukm u ON u.id = p.ukm_id
-       WHERE p.id = $1`,
+       WHERE p.id = $1 AND p.published_at <= now()`,
       [postId]
     );
     if (postRes.rowCount === 0) throw Errors.notFound();
@@ -422,7 +425,7 @@ router.post(
       `SELECT p.id, p.ukm_id, u.name AS ukm_name
        FROM posts p
        JOIN ukm u ON u.id = p.ukm_id
-       WHERE p.id = $1`,
+       WHERE p.id = $1 AND p.published_at <= now()`,
       [postId]
     );
     if (postRes.rowCount === 0) throw Errors.notFound();
@@ -438,7 +441,7 @@ router.post(
     const fields = {};
     if (!content) {
       fields.content = 'Komentar wajib diisi';
-    } else if (content.length < 3 || content.length > 1000) {
+    } else if (charLength(content) < 3 || charLength(content) > 1000) {
       fields.content = 'Komentar harus 3 sampai 1000 karakter';
     }
 
@@ -529,7 +532,7 @@ router.patch(
       req.body && typeof req.body.content === 'string'
         ? req.body.content.trim()
         : '';
-    if (!content || content.length < 3 || content.length > 1000) {
+    if (!content || charLength(content) < 3 || charLength(content) > 1000) {
       throw Errors.validation({
         content: 'Komentar harus 3 sampai 1000 karakter',
       });
@@ -662,25 +665,26 @@ router.post(
       });
     }
 
+    // ON CONFLICT: dua laporan bersamaan dari orang yang sama tidak bentrok (unik
+    // comment_id + reporter_id); yang kalah cukup membaca laporan yang sudah ada.
+    const inserted = await db.query(
+      `INSERT INTO comment_reports (comment_id, reporter_id, reason)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (comment_id, reporter_id) DO NOTHING
+       RETURNING id, comment_id, reason, resolved_at, created_at`,
+      [commentId, req.user.id, reason]
+    );
+    if (inserted.rowCount > 0) {
+      return sendData(res, inserted.rows[0], 201);
+    }
+
     const existingReport = await db.query(
       `SELECT id, comment_id, reason, resolved_at, created_at
        FROM comment_reports
        WHERE comment_id = $1 AND reporter_id = $2`,
       [commentId, req.user.id]
     );
-
-    if (existingReport.rowCount > 0) {
-      return sendData(res, existingReport.rows[0], 200);
-    }
-
-    const inserted = await db.query(
-      `INSERT INTO comment_reports (comment_id, reporter_id, reason)
-       VALUES ($1, $2, $3)
-       RETURNING id, comment_id, reason, resolved_at, created_at`,
-      [commentId, req.user.id, reason]
-    );
-
-    return sendData(res, inserted.rows[0], 201);
+    return sendData(res, existingReport.rows[0], 200);
   })
 );
 

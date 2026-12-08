@@ -50,6 +50,13 @@ class ApiConfig {
   /// Interval polling notifikasi sesuai kontrak API (30 detik, NFR-06 <= 1 menit).
   static const Duration notificationPollInterval = Duration(seconds: 30);
 
+  /// Mundurkan `since` sebanyak ini pada setiap polling. Notifikasi yang dibuat
+  /// dalam transaksi yang belum commit saat polling sebelumnya punya
+  /// `created_at` sedikit lebih awal dari `server_time`; tanpa jendela tumpang
+  /// tindih ini notifikasi itu terlewat selamanya. Duplikat yang muncul akibat
+  /// tumpang tindih disaring berdasarkan id di NotificationPollingService.
+  static const Duration notificationSinceOverlap = Duration(minutes: 1);
+
   /// Timeout HTTP klien sesuai kontrak API (15 detik).
   static const Duration httpTimeout = Duration(seconds: 15);
 }

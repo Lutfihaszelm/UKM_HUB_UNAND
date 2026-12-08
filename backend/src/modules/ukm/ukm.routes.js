@@ -58,6 +58,7 @@ async function fetchSingleUkm(req, ukmId, userId, client = db) {
          JOIN oprec_details d ON d.post_id = p.id
          WHERE p.ukm_id = u.id
            AND p.category = 'oprec'
+           AND p.published_at <= now()
            AND now() BETWEEN d.open_at AND d.close_at
        ) AS has_open_oprec
      FROM ukm u
@@ -135,6 +136,7 @@ router.get(
            JOIN oprec_details d ON d.post_id = p.id
            WHERE p.ukm_id = u.id
              AND p.category = 'oprec'
+             AND p.published_at <= now()
              AND now() BETWEEN d.open_at AND d.close_at
          ) AS has_open_oprec
        FROM ukm u

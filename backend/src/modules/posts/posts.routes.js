@@ -130,8 +130,16 @@ function formatPostRow(req, row, oprecObj = null, attachments = null) {
 
 /**
  * Mengambil satu Objek Post Detail lengkap (dipakai GET /posts/:id & admin A5/A6).
+ * Post terjadwal (published_at di masa depan) dianggap belum ada bagi mahasiswa;
+ * endpoint admin memakai includeUnpublished agar tetap bisa melihatnya.
  */
-async function fetchPostDetail(req, postId, userId, client = db) {
+async function fetchPostDetail(
+  req,
+  postId,
+  userId,
+  client = db,
+  { includeUnpublished = false } = {}
+) {
   if (!isUuid(postId)) {
     throw Errors.notFound();
   }
@@ -159,8 +167,9 @@ async function fetchPostDetail(req, postId, userId, client = db) {
        ) AS liked_by_me
      FROM posts p
      JOIN ukm u ON u.id = p.ukm_id
-     WHERE p.id = $1`,
-    [postId, userId]
+     WHERE p.id = $1
+       AND ($3::boolean OR p.published_at <= now())`,
+    [postId, userId, includeUnpublished]
   );
 
   if (postRes.rowCount === 0) {
@@ -232,7 +241,8 @@ router.get(
     }
 
     const whereParams = [];
-    const conditions = [];
+    // Post terjadwal baru tampil di feed saat waktu tayangnya tiba.
+    const conditions = ['p.published_at <= now()'];
 
     if (scope === 'following') {
       whereParams.push(req.user.id);
@@ -264,8 +274,7 @@ router.get(
       );
     }
 
-    const whereClause =
-      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const countRes = await db.query(
       `SELECT count(*)::int AS total

@@ -19,6 +19,7 @@ class StorageService {
   static const _kEmail = 'auth_email';
   static const _kAvatarInitial = 'auth_avatar_initial';
   static const _kNotifLastSince = 'notif_last_server_time';
+  static const _kNotifShownIds = 'notif_shown_ids';
 
   // ─── Profile persistence keys ─────────────────────────────────────────────
   static const _kProfileImage = 'profile_image_path';
@@ -93,6 +94,7 @@ class StorageService {
     await prefs.remove(_kEmail);
     await prefs.remove(_kAvatarInitial);
     await prefs.remove(_kNotifLastSince);
+    await prefs.remove(_kNotifShownIds);
   }
 
   bool get isLoggedIn => _prefs?.getBool(_kLoggedIn) ?? false;
@@ -116,6 +118,16 @@ class StorageService {
   Future<void> setLastNotificationServerTime(String isoUtc) async {
     final prefs = await _ensurePrefs();
     await prefs.setString(_kNotifLastSince, isoUtc);
+  }
+
+  /// Id notifikasi yang sudah pernah ditampilkan sebagai popup, agar tidak
+  /// muncul dua kali walau aplikasi ditutup lalu dibuka lagi.
+  List<String> get shownNotificationIds =>
+      _prefs?.getStringList(_kNotifShownIds) ?? const <String>[];
+
+  Future<void> setShownNotificationIds(List<String> ids) async {
+    final prefs = await _ensurePrefs();
+    await prefs.setStringList(_kNotifShownIds, ids);
   }
 
   /// Mengambil nama pengguna dari data login, email, atau username.

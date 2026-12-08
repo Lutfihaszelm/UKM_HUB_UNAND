@@ -29,7 +29,7 @@ Server REST API untuk aplikasi mobile **UKM Hub Unand** (Modul 1, 2, 3) dan **We
 | `npm run db:migrate` | Membuat database (bila belum ada) & mengeksekusi DDL `schema.sql` |
 | `npm run db:seed` | Menyalin aset gambar publik & mengisi data awal (20 UKM, 13 post, 3 oprec, akun uji) |
 | `npm run db:reset` | Mereset ulang seluruh skema database & menjalankan ulang *seed data* |
-| `npm test` | Menjalankan pengujian otomatis ke seluruh modul API |
+| `npm test` | Menjalankan pengujian otomatis ke seluruh modul API. Test memeriksa jumlah data seed (mis. 20 UKM, 13 post), jadi jalankan `npm run db:reset` dulu bila database sudah dipakai untuk demo |
 
 ## Akun Uji Bawaan (`seed.js`)
 

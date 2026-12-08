@@ -11,6 +11,9 @@ const {
   parsePagination,
   buildPublicUrl,
   isUuid,
+  charLength,
+  clampFileName,
+  inlineDisposition,
 } = require('../../utils/response');
 const { requireAuth } = require('../../middlewares/auth.middleware');
 const {
@@ -225,6 +228,16 @@ function parseSlotUploads(uploadedFiles = [], slotMap) {
 }
 
 /**
+ * Berkas yang terunggah tetapi tidak dipakai (mis. satu slot dikirim dua kali,
+ * yang dipakai hanya berkas terakhir). Dihapus setelah transaksi sukses agar
+ * tidak menumpuk di folder privat.
+ */
+function unusedUploads(uploadedFiles, bySlotId) {
+  const used = new Set([...bySlotId.values()].map((item) => item.file));
+  return uploadedFiles.filter((f) => !used.has(f));
+}
+
+/**
  * 19. GET /api/v1/oprec
  * Daftar postingan oprec (?status=open|closed&ukm_id=...&page=1&limit=20).
  */
@@ -254,10 +267,11 @@ router.get(
     }
 
     const whereParams = [];
-    const conditions = ["p.category = 'oprec'"];
+    const conditions = ["p.category = 'oprec'", 'p.published_at <= now()'];
 
     if (status === 'open') {
-      conditions.push('now() <= d.close_at');
+      // Sama dengan has_open_oprec: sudah dibuka (open_at) dan belum ditutup.
+      conditions.push('now() BETWEEN d.open_at AND d.close_at');
     } else if (status === 'closed') {
       conditions.push('now() > d.close_at');
     }
@@ -334,7 +348,7 @@ router.get(
        FROM posts p
        JOIN oprec_details d ON d.post_id = p.id
        JOIN ukm u ON u.id = p.ukm_id
-       WHERE p.id = $1 AND p.category = 'oprec'`,
+       WHERE p.id = $1 AND p.category = 'oprec' AND p.published_at <= now()`,
       [postId]
     );
     if (postRes.rowCount === 0) throw Errors.notFound();
@@ -365,14 +379,22 @@ router.post(
       if (!isUuid(postId)) throw Errors.notFound();
 
       const oprecRes = await db.query(
-        `SELECT p.id, (now() > d.close_at) AS is_closed
+        `SELECT
+           p.id,
+           (now() > d.close_at) AS is_closed,
+           (now() < d.open_at) AS not_open_yet
          FROM posts p
          JOIN oprec_details d ON d.post_id = p.id
-         WHERE p.id = $1 AND p.category = 'oprec'`,
+         WHERE p.id = $1 AND p.category = 'oprec' AND p.published_at <= now()`,
         [postId]
       );
       if (oprecRes.rowCount === 0) throw Errors.notFound();
       if (oprecRes.rows[0].is_closed) throw Errors.oprecClosed();
+      // Kontrak hanya mengatur close_at; keputusan tim (9 Des 2026): pendaftaran
+      // sebelum open_at juga ditolak dengan kode yang sama, pesan berbeda.
+      if (oprecRes.rows[0].not_open_yet) {
+        throw Errors.oprecClosed('Pendaftaran belum dibuka.');
+      }
 
       // Cek pendaftaran aktif milik user pada oprec ini
       const activeReg = await db.query(
@@ -407,19 +429,23 @@ router.post(
         typeof body.motivation === 'string' ? body.motivation.trim() : '';
 
       const fields = {};
-      if (!fullName || fullName.length < 3 || fullName.length > 100) {
+      if (!fullName || charLength(fullName) < 3 || charLength(fullName) > 100) {
         fields.full_name = 'Nama lengkap harus 3 sampai 100 karakter';
       }
       if (!NIM_REGEX.test(nim)) {
         fields.nim = 'NIM harus 10 digit angka';
       }
-      if (!prodi || prodi.length < 2 || prodi.length > 100) {
+      if (!prodi || charLength(prodi) < 2 || charLength(prodi) > 100) {
         fields.prodi = 'Program studi harus 2 sampai 100 karakter';
       }
       if (!WA_REGEX.test(whatsapp)) {
         fields.whatsapp = 'Nomor WhatsApp tidak valid';
       }
-      if (!motivation || motivation.length < 20 || motivation.length > 1000) {
+      if (
+        !motivation ||
+        charLength(motivation) < 20 ||
+        charLength(motivation) > 1000
+      ) {
         fields.motivation = 'Motivasi harus 20 sampai 1000 karakter';
       }
 
@@ -467,7 +493,7 @@ router.post(
             [
               regId,
               slotId,
-              item.file.originalname,
+              clampFileName(item.file.originalname),
               relativePath,
               item.file.size,
               item.mime,
@@ -490,6 +516,7 @@ router.post(
         );
       });
 
+      cleanupUploadedFiles(unusedUploads(uploadedFiles, bySlotId));
       res.location(`/api/v1/registrations/${createdReg.id}`);
       return sendData(res, createdReg, 201);
     } catch (err) {
@@ -644,19 +671,23 @@ router.patch(
           : current.motivation;
 
       const fields = {};
-      if (!fullName || fullName.length < 3 || fullName.length > 100) {
+      if (!fullName || charLength(fullName) < 3 || charLength(fullName) > 100) {
         fields.full_name = 'Nama lengkap harus 3 sampai 100 karakter';
       }
       if (!NIM_REGEX.test(nim)) {
         fields.nim = 'NIM harus 10 digit angka';
       }
-      if (!prodi || prodi.length < 2 || prodi.length > 100) {
+      if (!prodi || charLength(prodi) < 2 || charLength(prodi) > 100) {
         fields.prodi = 'Program studi harus 2 sampai 100 karakter';
       }
       if (!WA_REGEX.test(whatsapp)) {
         fields.whatsapp = 'Nomor WhatsApp tidak valid';
       }
-      if (!motivation || motivation.length < 20 || motivation.length > 1000) {
+      if (
+        !motivation ||
+        charLength(motivation) < 20 ||
+        charLength(motivation) > 1000
+      ) {
         fields.motivation = 'Motivasi harus 20 sampai 1000 karakter';
       }
 
@@ -671,7 +702,9 @@ router.patch(
       }
 
       const updatedReg = await db.withTransaction(async (client) => {
-        await client.query(
+        // Syarat status diulang di UPDATE: bila admin mengubah status di sela
+        // pengecekan di atas dan baris ini, tidak ada baris yang berubah.
+        const upd = await client.query(
           `UPDATE oprec_registrations
            SET full_name = $1,
                nim = $2,
@@ -679,9 +712,12 @@ router.patch(
                whatsapp = $4,
                motivation = $5,
                updated_at = now()
-           WHERE id = $6`,
+           WHERE id = $6 AND status = 'menunggu'`,
           [fullName, nim, prodi, whatsapp, motivation, regId]
         );
+        if (upd.rowCount === 0) {
+          throw Errors.registrationLocked();
+        }
 
         for (const [slotId, item] of bySlotId.entries()) {
           const oldFileRes = await client.query(
@@ -710,7 +746,7 @@ router.patch(
             [
               regId,
               slotId,
-              item.file.originalname,
+              clampFileName(item.file.originalname),
               relativePath,
               item.file.size,
               item.mime,
@@ -737,6 +773,7 @@ router.patch(
         }
       }
 
+      cleanupUploadedFiles(unusedUploads(uploadedFiles, bySlotId));
       return sendData(res, updatedReg);
     } catch (err) {
       cleanupUploadedFiles(uploadedFiles);
@@ -782,12 +819,17 @@ router.delete(
     }
 
     await db.withTransaction(async (client) => {
-      await client.query(
+      // Syarat status diulang di UPDATE agar tidak menimpa perubahan status
+      // oleh admin yang terjadi bersamaan (riwayat tetap konsisten).
+      const upd = await client.query(
         `UPDATE oprec_registrations
          SET status = 'dibatalkan', cancelled_at = now(), updated_at = now()
-         WHERE id = $1`,
+         WHERE id = $1 AND status = 'menunggu'`,
         [regId]
       );
+      if (upd.rowCount === 0) {
+        throw Errors.registrationLocked();
+      }
       await client.query(
         `INSERT INTO oprec_status_history
            (registration_id, from_status, to_status, note, changed_by)
@@ -835,10 +877,7 @@ router.get(
     }
 
     res.setHeader('Content-Type', fileRow.file_mime);
-    res.setHeader(
-      'Content-Disposition',
-      `inline; filename="${encodeURIComponent(fileRow.file_name)}"`
-    );
+    res.setHeader('Content-Disposition', inlineDisposition(fileRow.file_name));
     return res.sendFile(absPath);
   })
 );

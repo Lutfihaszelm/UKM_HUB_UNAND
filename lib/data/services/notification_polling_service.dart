@@ -20,8 +20,9 @@ import 'package:ukm_hub/routing/app_routes.dart';
 /// - Memakai Android Foreground Service (`dataSync`) + `Timer.periodic` 30 detik.
 /// - Polling pertama sesudah login hanya menyimpan `meta.server_time` dari
 ///   `GET /notifications?limit=1` agar notifikasi lama tidak memicu popup ulang.
-/// - Polling berikutnya mengirim `?since=<server_time>` dan menampilkan
-///   notifikasi baru lewat `flutter_local_notifications`.
+/// - Polling berikutnya mengirim `?since=<server_time - 1 menit>` dan menampilkan
+///   notifikasi baru lewat `flutter_local_notifications`. Notifikasi yang sudah
+///   pernah tampil (id disimpan di shared_preferences) tidak ditampilkan lagi.
 class NotificationPollingService {
   NotificationPollingService._();
 
@@ -31,6 +32,10 @@ class NotificationPollingService {
   static const int _kForegroundServiceNotificationId = 9001;
   static const String _kServiceChannelId = 'ukm_hub_sync_service';
   static const String _kAlertChannelId = 'ukm_hub_alerts';
+
+  /// Batas id yang diingat. Jendela tumpang tindih polling hanya 1 menit,
+  /// jadi cukup mengingat id terbaru saja.
+  static const int _kMaxRememberedIds = 200;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -127,6 +132,11 @@ class NotificationPollingService {
     _isPolling = true;
 
     try {
+      // Pulihkan id yang sudah tampil sebelum aplikasi terakhir ditutup.
+      if (_shownIds.isEmpty) {
+        _shownIds.addAll(StorageService.instance.shownNotificationIds);
+      }
+
       final savedSince = StorageService.instance.lastNotificationServerTime;
 
       // Polling pertama setelah login: rekam anchor `server_time` saja.
@@ -138,12 +148,16 @@ class NotificationPollingService {
         for (final item in initialPage.items) {
           _shownIds.add(item.id);
         }
+        await _persistShownIds();
         return 0;
       }
 
+      // `since` dimundurkan (lihat ApiConfig.notificationSinceOverlap) agar
+      // notifikasi yang commit terlambat tidak terlewat; duplikatnya disaring
+      // lewat _shownIds di bawah.
       final sinceUtc = DateTime.tryParse(savedSince)?.toUtc();
       final page = await repository.fetchNotifications(
-        since: sinceUtc,
+        since: sinceUtc?.subtract(ApiConfig.notificationSinceOverlap),
         limit: 50,
       );
 
@@ -166,6 +180,9 @@ class NotificationPollingService {
         }
         displayedCount++;
       }
+      if (displayedCount > 0) {
+        await _persistShownIds();
+      }
 
       if (page.items.isNotEmpty) {
         onNotificationsUpdated?.call();
@@ -178,6 +195,18 @@ class NotificationPollingService {
     } finally {
       _isPolling = false;
     }
+  }
+
+  /// Simpan id terbaru ke shared_preferences (Set Dart menjaga urutan sisip,
+  /// jadi yang dibuang adalah id paling lama).
+  Future<void> _persistShownIds() async {
+    if (_shownIds.length > _kMaxRememberedIds) {
+      final keep = _shownIds.skip(_shownIds.length - _kMaxRememberedIds).toList();
+      _shownIds
+        ..clear()
+        ..addAll(keep);
+    }
+    await StorageService.instance.setShownNotificationIds(_shownIds.toList());
   }
 
   Future<void> _startAndroidForegroundService() async {
