@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import 'package:ukm_hub/config/api_config.dart';
@@ -59,6 +61,12 @@ class ApiClient {
 
   final Dio _dio;
   final String? Function() _tokenReader;
+
+  /// Dipanggil saat server menolak token sesi yang sedang aktif (401
+  /// `UNAUTHENTICATED`), misalnya JWT sudah lewat 7 hari. Didaftarkan di
+  /// `app.dart`: logout lalu kembali ke layar Login.
+  static Future<void> Function(String message)? onSessionExpired;
+  static bool _handlingExpiredSession = false;
 
   Dio get rawDio => _dio;
 
@@ -155,12 +163,14 @@ class ApiClient {
             fields[entry.key.toString()] = entry.value.toString();
           }
         }
-        return ApiException(
+        final apiError = ApiException(
           code: code,
           message: message,
           statusCode: statusCode,
           fields: fields,
         );
+        _reportExpiredSession(error.requestOptions, apiError);
+        return apiError;
       }
     }
 
@@ -179,6 +189,26 @@ class ApiClient {
       code: 'SERVER_ERROR',
       message: 'Terjadi kesalahan saat memproses permintaan.',
       statusCode: statusCode,
+    );
+  }
+
+  /// Salah kata sandi saat login (`INVALID_CREDENTIALS`) tidak memicu ini.
+  /// Request lama yang membawa token sebelum logout juga diabaikan, dan
+  /// beberapa request yang gagal bersamaan hanya memicu satu kali logout.
+  void _reportExpiredSession(RequestOptions request, ApiException error) {
+    if (error.statusCode != 401 || error.code != 'UNAUTHENTICATED') return;
+
+    final currentToken = _tokenReader()?.trim();
+    if (currentToken == null || currentToken.isEmpty) return;
+    if (request.headers['Authorization'] != 'Bearer $currentToken') return;
+
+    final callback = onSessionExpired;
+    if (callback == null || _handlingExpiredSession) return;
+    _handlingExpiredSession = true;
+    unawaited(
+      Future<void>.sync(() => callback(error.message))
+          .catchError((Object _) {})
+          .whenComplete(() => _handlingExpiredSession = false),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -371,6 +372,58 @@ void main() {
         StorageService.instance.shownNotificationIds,
         contains('notif-new-1'),
       );
+    });
+  });
+
+  group('ApiClient sesi kedaluwarsa (401 UNAUTHENTICATED)', () {
+    tearDown(() => ApiClient.onSessionExpired = null);
+
+    ResponseBody errorResponse(String code, String message) => _jsonResponse(
+      {
+        'error': {'code': code, 'message': message},
+      },
+      statusCode: 401,
+    );
+
+    test('memanggil onSessionExpired sekali walau beberapa request gagal bersamaan', () async {
+      final messages = <String>[];
+      final release = Completer<void>();
+      ApiClient.onSessionExpired = (message) async {
+        messages.add(message);
+        await release.future;
+      };
+      final client = _buildMockClient(
+        (_) => errorResponse('UNAUTHENTICATED', 'Sesi berakhir, silakan login lagi.'),
+        tokenReader: () => 'jwt-kedaluwarsa',
+      );
+
+      Future<Object?> capture(Future<Object?> call) =>
+          call.then<Object?>((_) => null, onError: (Object e) => e);
+      final results = await Future.wait([
+        capture(client.getJson('/ukm')),
+        capture(client.getJson('/posts')),
+      ]);
+
+      expect(results, everyElement(isA<ApiException>()));
+      expect(messages, ['Sesi berakhir, silakan login lagi.']);
+      release.complete();
+    });
+
+    test('salah kata sandi saat login tidak dianggap sesi kedaluwarsa', () async {
+      var called = false;
+      ApiClient.onSessionExpired = (_) async {
+        called = true;
+      };
+      final client = _buildMockClient(
+        (_) => errorResponse('INVALID_CREDENTIALS', 'Email/NIM atau kata sandi salah.'),
+        tokenReader: () => null,
+      );
+
+      await expectLater(
+        client.postJson('/auth/login', data: {'identifier': 'x', 'password': 'y'}),
+        throwsA(isA<ApiException>()),
+      );
+      expect(called, isFalse);
     });
   });
 }
