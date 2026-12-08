@@ -11,6 +11,9 @@ const {
   parsePagination,
   buildPublicUrl,
   isUuid,
+  charLength,
+  clampFileName,
+  inlineDisposition,
 } = require('../../utils/response');
 const {
   requireAuth,
@@ -70,6 +73,48 @@ function parseJsonArrayField(rawValue, fieldName, errorsObj) {
   return [];
 }
 
+/**
+ * Menghapus berkas publik hasil unggahan admin (logo, banner, poster, lampiran)
+ * yang sudah tidak dirujuk baris mana pun, mis. setelah diganti atau dihapus.
+ * Hanya folder unggahan admin (ukm/, posts/, attachments/); aset seed di images/
+ * tidak disentuh karena bisa dipakai bersama. Dipanggil SETELAH transaksi sukses;
+ * kegagalan menghapus tidak menggagalkan respons.
+ */
+async function removeUnusedPublicFiles(urls) {
+  for (const url of new Set(urls.filter(Boolean))) {
+    try {
+      if (!url.startsWith('/uploads/public/')) continue;
+      const [dir, fileName, ...rest] = url
+        .slice('/uploads/public/'.length)
+        .split('/');
+      if (
+        rest.length > 0 ||
+        !['ukm', 'posts', 'attachments'].includes(dir) ||
+        !fileName ||
+        fileName !== path.basename(fileName) ||
+        fileName === '..'
+      ) {
+        continue;
+      }
+
+      const refs = await db.query(
+        `SELECT
+           (SELECT count(*) FROM ukm WHERE logo_url = $1 OR banner_url = $1)
+         + (SELECT count(*) FROM posts WHERE banner_url = $1)
+         + (SELECT count(*) FROM oprec_details WHERE poster_url = $1)
+         + (SELECT count(*) FROM post_attachments WHERE url = $1) AS total`,
+        [url]
+      );
+      if (Number(refs.rows[0].total) > 0) continue;
+
+      const absPath = path.join(env.uploadsPublicDir, dir, fileName);
+      if (fs.existsSync(absPath)) fs.unlinkSync(absPath);
+    } catch (err) {
+      console.error('[removeUnusedPublicFiles]', err.message);
+    }
+  }
+}
+
 function collectAdminFiles(req) {
   if (!req.files) return [];
   if (Array.isArray(req.files)) return req.files;
@@ -125,6 +170,7 @@ router.get(
            JOIN oprec_details d ON d.post_id = p.id
            WHERE p.ukm_id = u.id
              AND p.category = 'oprec'
+             AND p.published_at <= now()
              AND now() BETWEEN d.open_at AND d.close_at
          ) AS has_open_oprec
        FROM ukm u
@@ -171,6 +217,9 @@ router.post(
       if (!description) {
         fields.description = 'Deskripsi UKM wajib diisi';
       }
+      if (contact && charLength(contact) > 255) {
+        fields.contact = 'Kontak maksimal 255 karakter';
+      }
       if (Object.keys(fields).length > 0) {
         throw Errors.validation(fields);
       }
@@ -216,6 +265,7 @@ router.post(
 router.patch(
   '/admin/ukm/:id',
   requireAuth,
+  requireAnyAdmin,
   uploadAdminUkmFiles,
   asyncHandler(async (req, res) => {
     const uploaded = collectAdminFiles(req);
@@ -258,8 +308,21 @@ router.patch(
       if (!description) {
         fields.description = 'Deskripsi UKM wajib diisi';
       }
+      if (contact && charLength(contact) > 255) {
+        fields.contact = 'Kontak maksimal 255 karakter';
+      }
       if (Object.keys(fields).length > 0) {
         throw Errors.validation(fields);
+      }
+
+      if (name.toLowerCase() !== current.name.toLowerCase()) {
+        const dup = await db.query(
+          'SELECT 1 FROM ukm WHERE lower(name) = lower($1) AND id <> $2',
+          [name, ukmId]
+        );
+        if (dup.rowCount > 0) {
+          throw Errors.validation({ name: 'Nama UKM sudah terdaftar' });
+        }
       }
 
       const logoFile = req.files && req.files.logo && req.files.logo[0];
@@ -284,6 +347,10 @@ router.patch(
          WHERE id = $7`,
         [name, description, contact, logoUrl, bannerUrl, isVerified, ukmId]
       );
+      await removeUnusedPublicFiles([
+        logoFile ? current.logo_url : null,
+        bannerFile ? current.banner_url : null,
+      ]);
 
       const updated = await fetchSingleUkm(req, ukmId, req.user.id);
       return sendData(res, updated);
@@ -422,6 +489,7 @@ router.get(
 router.post(
   '/admin/posts',
   requireAuth,
+  requireAnyAdmin,
   uploadAdminPostFiles,
   asyncHandler(async (req, res) => {
     const uploaded = collectAdminFiles(req);
@@ -470,6 +538,12 @@ router.post(
       }
       if (!content) {
         fields.content = 'Isi postingan wajib diisi';
+      }
+      if (badge && charLength(badge) > 50) {
+        fields.badge = 'Badge maksimal 50 karakter';
+      }
+      if (location && charLength(location) > 150) {
+        fields.location = 'Lokasi maksimal 150 karakter';
       }
 
       const tags = parseJsonArrayField(body.tags, 'tags', fields).map((t) =>
@@ -597,7 +671,7 @@ router.post(
           await client.query(
             `INSERT INTO post_attachments (post_id, type, name, url, size_bytes)
              VALUES ($1, $2, $3, $4, $5)`,
-            [postId, attType, att.originalname, attUrl, att.size]
+            [postId, attType, clampFileName(att.originalname), attUrl, att.size]
           );
         }
 
@@ -627,15 +701,19 @@ router.post(
         const notifTitle = `${ukmName} memposting kabar baru`.slice(0, 150);
         const notifBody = title.slice(0, 300);
 
+        // created_at = waktu tayang (bila dijadwalkan), sehingga GET /notifications
+        // baru mengembalikannya saat post muncul di feed. Tanpa penjadwal/cron.
         await client.query(
-          `INSERT INTO notifications (user_id, type, title, body, ref_id, post_id)
-           SELECT f.user_id, 'new_post', $2, $3, $4, $4
+          `INSERT INTO notifications (user_id, type, title, body, ref_id, post_id, created_at)
+           SELECT f.user_id, 'new_post', $2, $3, $4, $4, GREATEST(now(), $5::timestamptz)
            FROM follows f
            WHERE f.ukm_id = $1`,
-          [ukmId, notifTitle, notifBody, postId]
+          [ukmId, notifTitle, notifBody, postId, publishedAt]
         );
 
-        return fetchPostDetail(req, postId, req.user.id, client);
+        return fetchPostDetail(req, postId, req.user.id, client, {
+          includeUnpublished: true,
+        });
       });
 
       return sendData(res, createdPost, 201);
@@ -653,6 +731,7 @@ router.post(
 router.patch(
   '/admin/posts/:id',
   requireAuth,
+  requireAnyAdmin,
   uploadAdminPostFiles,
   asyncHandler(async (req, res) => {
     const uploaded = collectAdminFiles(req);
@@ -707,11 +786,27 @@ router.patch(
       if (!content) {
         fields.content = 'Isi postingan wajib diisi';
       }
+      if (badge && charLength(badge) > 50) {
+        fields.badge = 'Badge maksimal 50 karakter';
+      }
+      if (location && charLength(location) > 150) {
+        fields.location = 'Lokasi maksimal 150 karakter';
+      }
 
       const tags =
         body.tags !== undefined
           ? parseJsonArrayField(body.tags, 'tags', fields).map((t) => String(t))
           : current.tags;
+
+      let publishedAt = current.published_at;
+      if (body.published_at !== undefined && body.published_at !== '') {
+        const d = new Date(body.published_at);
+        if (Number.isNaN(d.getTime())) {
+          fields.published_at = 'Format waktu published_at tidak valid';
+        } else {
+          publishedAt = d.toISOString();
+        }
+      }
 
       let oprecCurrent = null;
       let nextOpenAt = null;
@@ -825,8 +920,9 @@ router.patch(
                location = $5,
                tags = $6,
                banner_url = $7,
+               published_at = $8,
                updated_at = now()
-           WHERE id = $8`,
+           WHERE id = $9`,
           [
             badge,
             title,
@@ -835,8 +931,18 @@ router.patch(
             location,
             tags,
             bannerUrl,
+            publishedAt,
             postId,
           ]
+        );
+
+        // Jadwal tayang diubah: notifikasi new_post yang BELUM terkirim
+        // (created_at masih di masa depan) ikut pindah ke waktu tayang baru.
+        await client.query(
+          `UPDATE notifications
+           SET created_at = GREATEST(now(), $2::timestamptz)
+           WHERE post_id = $1 AND type = 'new_post' AND created_at > now()`,
+          [postId, publishedAt]
         );
 
         for (const att of attachmentFiles) {
@@ -845,7 +951,7 @@ router.patch(
           await client.query(
             `INSERT INTO post_attachments (post_id, type, name, url, size_bytes)
              VALUES ($1, $2, $3, $4, $5)`,
-            [postId, attType, att.originalname, attUrl, att.size]
+            [postId, attType, clampFileName(att.originalname), attUrl, att.size]
           );
         }
 
@@ -877,6 +983,7 @@ router.patch(
               `SELECT
                  s.id,
                  s.accept,
+                 s.is_required,
                  EXISTS (
                    SELECT 1 FROM oprec_registration_files rf
                    WHERE rf.required_file_id = s.id
@@ -898,7 +1005,13 @@ router.patch(
                     required_files: `Slot ${slot.id} tidak ditemukan pada oprec ini`,
                   });
                 }
-                if (prev.has_files && prev.accept !== slot.accept) {
+                // Kontrak A6: slot yang sudah punya berkas pendaftar hanya boleh
+                // diubah label dan urutannya (accept & is_required dikunci).
+                if (
+                  prev.has_files &&
+                  (prev.accept !== slot.accept ||
+                    prev.is_required !== slot.is_required)
+                ) {
                   throw Errors.slotHasFiles();
                 }
                 keptIds.add(slot.id);
@@ -944,8 +1057,15 @@ router.patch(
           }
         }
 
-        return fetchPostDetail(req, postId, req.user.id, client);
+        return fetchPostDetail(req, postId, req.user.id, client, {
+          includeUnpublished: true,
+        });
       });
+
+      await removeUnusedPublicFiles([
+        bannerFile ? current.banner_url : null,
+        posterFile && oprecCurrent ? oprecCurrent.poster_url : null,
+      ]);
 
       return sendData(res, updatedPost);
     } catch (err) {
@@ -986,7 +1106,17 @@ router.delete(
       }
     }
 
+    const filesRes = await db.query(
+      `SELECT p.banner_url AS url FROM posts p WHERE p.id = $1
+       UNION ALL
+       SELECT d.poster_url FROM oprec_details d WHERE d.post_id = $1
+       UNION ALL
+       SELECT a.url FROM post_attachments a WHERE a.post_id = $1`,
+      [postId]
+    );
+
     await db.query('DELETE FROM posts WHERE id = $1', [postId]);
+    await removeUnusedPublicFiles(filesRes.rows.map((r) => r.url));
     return res.status(204).send();
   })
 );
@@ -1011,10 +1141,11 @@ router.delete(
     if (!allowed) throw Errors.forbidden();
 
     const delRes = await db.query(
-      'DELETE FROM post_attachments WHERE id = $1 AND post_id = $2',
+      'DELETE FROM post_attachments WHERE id = $1 AND post_id = $2 RETURNING url',
       [attId, postId]
     );
     if (delRes.rowCount === 0) throw Errors.notFound();
+    await removeUnusedPublicFiles([delRes.rows[0].url]);
 
     return res.status(204).send();
   })
@@ -1336,10 +1467,7 @@ router.get(
     }
 
     res.setHeader('Content-Type', fileRow.file_mime);
-    res.setHeader(
-      'Content-Disposition',
-      `inline; filename="${encodeURIComponent(fileRow.file_name)}"`
-    );
+    res.setHeader('Content-Disposition', inlineDisposition(fileRow.file_name));
     return res.sendFile(absPath);
   })
 );
@@ -1378,7 +1506,7 @@ router.patch(
         ? body.note.trim()
         : null;
 
-    if (!STATUS_LABELS[nextStatus] || nextStatus === 'dibatalkan') {
+    if (!STATUS_LABELS[nextStatus]) {
       throw Errors.validation({ status: 'Status tujuan tidak valid' });
     }
 
@@ -1388,12 +1516,17 @@ router.patch(
     }
 
     const updatedObj = await db.withTransaction(async (client) => {
-      await client.query(
+      // Syarat status lama diulang di UPDATE: bila mahasiswa membatalkan atau
+      // admin lain mengubah status di sela pengecekan, tidak ada baris berubah.
+      const upd = await client.query(
         `UPDATE oprec_registrations
          SET status = $1, updated_at = now()
-         WHERE id = $2`,
-        [nextStatus, regId]
+         WHERE id = $2 AND status = $3`,
+        [nextStatus, regId, regRow.status]
       );
+      if (upd.rowCount === 0) {
+        throw Errors.invalidTransition();
+      }
 
       await client.query(
         `INSERT INTO oprec_status_history

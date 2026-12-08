@@ -63,6 +63,36 @@ function isUuid(value) {
   return typeof value === 'string' && UUID_REGEX.test(value.trim());
 }
 
+/**
+ * Panjang teks dalam jumlah karakter (code point), sama seperti char_length()
+ * di PostgreSQL. String.length menghitung emoji sebagai 2, sehingga teks
+ * beremoji bisa lolos validasi di sini tetapi ditolak CHECK di database.
+ */
+function charLength(value) {
+  return [...String(value)].length;
+}
+
+/**
+ * Memotong nama berkas asli agar muat di kolom varchar(255), tanpa membuang ekstensinya.
+ */
+function clampFileName(name, max = 255) {
+  const str = String(name || 'berkas');
+  const chars = [...str];
+  if (chars.length <= max) return str;
+  const dot = str.lastIndexOf('.');
+  const ext = dot > 0 ? [...str.slice(dot)].slice(0, 20).join('') : '';
+  return chars.slice(0, max - [...ext].length).join('') + ext;
+}
+
+/**
+ * Header Content-Disposition inline yang aman untuk nama berkas berspasi/non-ASCII
+ * (RFC 6266: filename ASCII sebagai cadangan + filename* UTF-8).
+ */
+function inlineDisposition(fileName) {
+  const fallback = String(fileName).replace(/[^\x20-\x7e]|["\\]/g, '_');
+  return `inline; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
+
 module.exports = {
   asyncHandler,
   sendData,
@@ -70,4 +100,7 @@ module.exports = {
   parsePagination,
   buildPublicUrl,
   isUuid,
+  charLength,
+  clampFileName,
+  inlineDisposition,
 };

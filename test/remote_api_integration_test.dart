@@ -344,18 +344,32 @@ void main() {
         '2026-04-01T10:00:00.000Z',
       );
 
-      // Siklus 2 (30 detik kemudian): ambil sejak server_time & tampilkan popup.
+      // Siklus 2 (30 detik kemudian): ambil sejak server_time dikurangi jendela
+      // tumpang tindih 1 menit, lalu tampilkan popup.
       final secondCount = await NotificationPollingService.instance.pollOnce(
         repository: repo,
         localPresenter: (item) async => presented.add(item),
       );
-      expect(secondCallSinceParam, '2026-04-01T10:00:00.000Z');
+      expect(secondCallSinceParam, '2026-04-01T09:59:00.000Z');
       expect(secondCount, 1);
       expect(presented, hasLength(1));
       expect(presented.first.id, 'notif-new-1');
       expect(
         StorageService.instance.lastNotificationServerTime,
         '2026-04-01T10:00:30.000Z',
+      );
+
+      // Siklus 3: jendela tumpang tindih mengembalikan notif-new-1 lagi,
+      // tetapi id-nya sudah tersimpan sehingga tidak muncul popup kedua.
+      final thirdCount = await NotificationPollingService.instance.pollOnce(
+        repository: repo,
+        localPresenter: (item) async => presented.add(item),
+      );
+      expect(thirdCount, 0);
+      expect(presented, hasLength(1));
+      expect(
+        StorageService.instance.shownNotificationIds,
+        contains('notif-new-1'),
       );
     });
   });

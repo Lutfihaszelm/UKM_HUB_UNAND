@@ -69,25 +69,44 @@ function matchesSlotAccept(mime, accept) {
   return false;
 }
 
+const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
+const ATTACHMENT_IMAGE_EXTS = [...IMAGE_EXTS, '.gif'];
+const ATTACHMENT_VIDEO_EXTS = ['.mp4', '.mov', '.mkv', '.webm'];
+const ATTACHMENT_DOC_EXTS = [
+  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.csv', '.zip',
+];
+
+/**
+ * Berkas disimpan di folder publik dengan ekstensi aslinya, dan ekstensi itulah
+ * yang menentukan Content-Type saat disajikan. Jadi ekstensi WAJIB gambar;
+ * MIME dari klien hanya dicek tidak bertentangan (octet-stream masih diterima).
+ */
 function isImageFile(file) {
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
   return (
-    mime === 'image/jpeg' ||
-    mime === 'image/jpg' ||
-    mime === 'image/png' ||
-    mime === 'image/webp' ||
-    ['.jpg', '.jpeg', '.png', '.webp'].includes(ext)
+    IMAGE_EXTS.includes(ext) &&
+    (mime.startsWith('image/') || mime === 'application/octet-stream')
   );
 }
 
-function detectAttachmentType(file) {
-  if (isImageFile(file)) return 'image';
+/**
+ * Lampiran postingan hanya boleh gambar, video, atau dokumen umum (whitelist),
+ * agar berkas seperti .html/.svg/.js tidak tersaji dari folder publik.
+ */
+function isAllowedAttachment(file) {
   const ext = path.extname(file.originalname || '').toLowerCase();
-  const mime = String(file.mimetype || '').toLowerCase();
-  if (mime.startsWith('video/') || ['.mp4', '.mov', '.mkv', '.webm'].includes(ext)) {
-    return 'video';
-  }
+  return [
+    ...ATTACHMENT_IMAGE_EXTS,
+    ...ATTACHMENT_VIDEO_EXTS,
+    ...ATTACHMENT_DOC_EXTS,
+  ].includes(ext);
+}
+
+function detectAttachmentType(file) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  if (ATTACHMENT_IMAGE_EXTS.includes(ext)) return 'image';
+  if (ATTACHMENT_VIDEO_EXTS.includes(ext)) return 'video';
   return 'document';
 }
 
@@ -211,6 +230,13 @@ function uploadAdminPostFiles(req, res, next) {
       if (img.size > 5 * 1024 * 1024) {
         cleanupUploadedFiles(allFiles);
         return next(Errors.fileTooLarge(5));
+      }
+    }
+
+    for (const att of attachments) {
+      if (!isAllowedAttachment(att)) {
+        cleanupUploadedFiles(allFiles);
+        return next(Errors.unsupportedFileType());
       }
     }
 

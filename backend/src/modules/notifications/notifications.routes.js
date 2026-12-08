@@ -69,7 +69,9 @@ router.get(
     }
 
     const params = [req.user.id];
-    const conditions = ['n.user_id = $1'];
+    // Notifikasi new_post untuk post terjadwal disimpan dengan created_at = waktu
+    // tayang, jadi baru "terkirim" (terlihat saat polling) ketika waktunya tiba.
+    const conditions = ['n.user_id = $1', 'n.created_at <= now()'];
 
     if (sinceDate) {
       params.push(sinceDate);
@@ -91,7 +93,8 @@ router.get(
     const metaRes = await db.query(
       `SELECT
          now() AS server_time,
-         (SELECT count(*)::int FROM notifications WHERE user_id = $1 AND is_read = false) AS unread_count`,
+         (SELECT count(*)::int FROM notifications
+          WHERE user_id = $1 AND is_read = false AND created_at <= now()) AS unread_count`,
       [req.user.id]
     );
     const { server_time, unread_count } = metaRes.rows[0];
@@ -172,7 +175,7 @@ router.post(
     const result = await db.query(
       `UPDATE notifications
        SET is_read = true
-       WHERE user_id = $1 AND is_read = false`,
+       WHERE user_id = $1 AND is_read = false AND created_at <= now()`,
       [req.user.id]
     );
 
