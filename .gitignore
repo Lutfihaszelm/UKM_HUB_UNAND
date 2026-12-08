@@ -49,3 +49,11 @@ app.*.map.json
 
 # Dokumen internal tugas besar (PRD, aturan, ERD/API) - jangan dipush
 README(JGN DIPUSH)/
+
+# Backend (Node.js / Express)
+backend/node_modules/
+backend/.env
+backend/uploads/public/*
+!backend/uploads/public/.gitkeep
+backend/uploads/private/*
+!backend/uploads/private/.gitkeep

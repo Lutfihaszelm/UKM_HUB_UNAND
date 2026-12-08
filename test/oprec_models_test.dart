@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ukm_hub/features/oprec/models/oprec_post.dart';
-import 'package:ukm_hub/features/oprec/models/registration.dart';
+import 'package:ukm_hub/domain/models/oprec_post.dart';
+import 'package:ukm_hub/domain/models/registration.dart';
 
 /// Contoh objek Registration dari docs/modul3.md (endpoint 5, lengkap),
 /// ditambah usulan `whatsapp` dan `files` (slot berkas dinamis per oprec).

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ukm_hub/features/oprec/data/fake_oprec_repository.dart';
-import 'package:ukm_hub/features/oprec/models/oprec_post.dart';
-import 'package:ukm_hub/features/oprec/presentation/oprec_theme.dart';
-import 'package:ukm_hub/features/oprec/presentation/screens/oprec_detail_screen.dart';
-import 'package:ukm_hub/features/oprec/presentation/screens/oprec_form_screen.dart';
+import 'package:ukm_hub/data/repositories/fake_oprec_repository.dart';
+import 'package:ukm_hub/domain/models/oprec_post.dart';
+import 'package:ukm_hub/ui/core/themes/oprec_theme.dart';
+import 'package:ukm_hub/ui/oprec/widgets/oprec_detail_screen.dart';
+import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 
 /// Font test (Ahem) jauh lebih lebar dari font asli, jadi peringatan overflow
 /// layout diabaikan; yang diuji adalah isi dan perilaku layar.

@@ -11,15 +11,44 @@ class Validators {
  return null;
  }
 
- static String? email(String? value) {
- final requiredError = requiredField(value, fieldName: 'Email');
- if (requiredError != null) return requiredError;
- final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
- if (!emailRegex.hasMatch(value!.trim())) {
- return 'Format email tidak valid';
- }
- return null;
- }
+  static String? email(String? value) {
+  final requiredError = requiredField(value, fieldName: 'Email');
+  if (requiredError != null) return requiredError;
+  final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
+  if (!emailRegex.hasMatch(value!.trim())) {
+  return 'Format email tidak valid';
+  }
+  return null;
+  }
+
+  /// Menerima alamat email valid ATAU NIM mahasiswa 10 digit sesuai kontrak login.
+  static String? emailOrNim(String? value) {
+    final requiredError = requiredField(value, fieldName: 'Email atau NIM');
+    if (requiredError != null) return requiredError;
+    final trimmed = value!.trim();
+    if (RegExp(r'^\d+$').hasMatch(trimmed)) {
+      if (trimmed.length != 10) {
+        return 'NIM harus 10 digit angka';
+      }
+      return null;
+    }
+    final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
+    if (!emailRegex.hasMatch(trimmed)) {
+      return 'Masukkan email valid atau NIM 10 digit';
+    }
+    return null;
+  }
+
+  /// Nomor HP untuk registrasi akun (9 sampai 15 digit, opsional awalan `+`).
+  static String? phoneNumber(String? value) {
+    final requiredError = requiredField(value, fieldName: 'Nomor HP');
+    if (requiredError != null) return requiredError;
+    final cleaned = value!.trim().replaceAll(RegExp(r'[\s-]'), '');
+    if (!RegExp(r'^\+?\d{9,15}$').hasMatch(cleaned)) {
+      return 'Nomor HP tidak valid (contoh: 081234567890)';
+    }
+    return null;
+  }
  static String? password(String? value) {
  if (value == null || value.isEmpty) return 'Password wajib diisi';
  if (value.length < 8) return 'Password minimal 8 karakter';
