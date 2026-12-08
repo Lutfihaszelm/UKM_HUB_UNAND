@@ -14,6 +14,14 @@ function errorMiddleware(err, req, res, _next) {
     });
   }
 
+  // 1b. Body JSON melebihi batas express.json
+  if (err && err.type === 'entity.too.large') {
+    const badReq = Errors.badRequest();
+    return res.status(badReq.status).json({
+      error: { code: badReq.code, message: badReq.message },
+    });
+  }
+
   // 2. Error ukuran berkas dari Multer
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
@@ -46,6 +54,16 @@ function errorMiddleware(err, req, res, _next) {
     const notFound = Errors.notFound();
     return res.status(notFound.status).json({
       error: { code: notFound.code, message: notFound.message },
+    });
+  }
+
+  // 4b. Jaring pengaman: data ditolak constraint database (teks terlalu panjang,
+  // CHECK gagal, NOT NULL, atau nilai unik bentrok karena dua permintaan bersamaan).
+  // Validasi utama tetap di tiap route; ini mencegah kasus lolos menjadi 500.
+  if (err && ['22001', '23502', '23505', '23514'].includes(err.code)) {
+    const invalid = Errors.validation();
+    return res.status(invalid.status).json({
+      error: { code: invalid.code, message: invalid.message },
     });
   }
 
