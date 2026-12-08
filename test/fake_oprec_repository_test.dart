@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 
-import 'package:ukm_hub/features/oprec/data/fake_oprec_repository.dart';
-import 'package:ukm_hub/features/oprec/data/oprec_repository.dart';
-import 'package:ukm_hub/features/oprec/models/oprec_post.dart';
-import 'package:ukm_hub/features/oprec/models/registration.dart';
+import '../testing/fakes/fake_repositories.dart';
+import 'package:ukm_hub/data/repositories/oprec_repository.dart';
+import 'package:ukm_hub/domain/models/oprec_post.dart';
+import 'package:ukm_hub/domain/models/registration.dart';
 
 /// Berkas di memori; path tanpa folder supaya nama sama di semua OS.
 XFile _file(String name, int size) => XFile.fromData(Uint8List(size), path: name);
