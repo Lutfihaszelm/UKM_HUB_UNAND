@@ -1,6 +1,13 @@
 # UKM Hub Unand
 
-Aplikasi mobile Flutter untuk tugas besar mata kuliah Pemrograman Mobile (Kelompok 2). Mahasiswa melihat direktori UKM, feed postingan, berinteraksi (like, komentar, bagikan), dan mendaftar open recruitment. Pengelola UKM tidak memakai aplikasi ini; mereka memakai website admin terpisah.
+Tugas besar mata kuliah Pemrograman Mobile (Kelompok 2). Mahasiswa memakai aplikasi mobile Flutter untuk melihat direktori UKM, feed postingan, berinteraksi (like, komentar, bagikan), dan mendaftar open recruitment. Pengelola UKM tidak memakai aplikasi ini; mereka memakai website admin.
+
+## Monorepo
+- `mobile/`: aplikasi Flutter. **Semua perintah `flutter` dijalankan dari folder ini.** Path `lib/...` di dokumen ini berarti `mobile/lib/...`.
+- `backend/`: REST API Express + PostgreSQL (dibuat partner), melayani mobile dan website admin.
+- `admin-web/`: website pengurus UKM, React, dibuat Lutfi. Sengaja sederhana karena tidak masuk penilaian. Belum dibuat.
+- `docs/`: PRD, `api-contract.md`, `modul3.md`, slide praktikum. `design/`: desain UI (png).
+- Ketiga proyek hanya berkomunikasi lewat API. Perubahan kontrak: perbarui `docs/` dan semua sisi terdampak dalam satu PR.
 
 Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi. Modul 1 (Direktori dan Feed) dan Modul 2 (Interaksi Sosial) milik anggota lain: jangan diubah kecuali benar-benar perlu dan bilang dulu.
 
@@ -11,19 +18,23 @@ Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi.
 
 ## Stack
 - Flutter, `flutter_riverpod`, `google_fonts`, `share_plus`, `file_picker`, `image_picker`, `shared_preferences`.
-- Backend (dibuat partner): Express + PostgreSQL, REST di `/api/v1`, JWT Bearer. Belum ada saat ini, jadi aplikasi memakai data palsu. Tambahkan `dio` dan satu `ApiClient` hanya saat tahap integrasi backend.
-- Tanpa Firebase (aturan proyek). Notifikasi memakai foreground service yang memanggil `GET /notifications?since=...` tiap 30 detik, ditampilkan lewat `flutter_local_notifications`.
+- Backend (dibuat partner) ada di `backend/`: Express + PostgreSQL, REST di `/api/v1`, JWT Bearer. Cara menjalankan ada di `backend/README.md`. Seluruh 8 endpoint oprec sudah ada di `backend/src/modules/oprec/oprec.routes.js`.
+- Klien HTTP: `dio` lewat `lib/data/services/api_client.dart` (`getJson/postJson/putJson/patchJson/deleteJson`, header Bearer, penanganan 401). **Belum ada dukungan multipart**; perlu ditambah untuk unggah berkas pendaftaran. Base URL di `lib/config/api_config.dart` (`--dart-define=API_BASE_URL=...`).
+- Modul 1 dan Auth sudah memakai repository `Remote*`. **Modul 3 masih memakai `FakeOprecRepository`**; `RemoteOprecRepository` belum dibuat.
+- Notifikasi saat ini (polling, tanpa Firebase): `lib/data/services/notification_polling_service.dart` memanggil `GET /notifications?since=...` tiap 30 detik dan menampilkannya lewat `flutter_local_notifications`. Backend sudah membuat notifikasi `registration_status` saat admin mengubah status pendaftaran, jadi notifikasi Modul 3 praktis sudah tercakup; tinggal diuji dengan data nyata.
+- **Dosen kini mewajibkan FCM** (Praktikum 3, `docs/Slide_Praktikum_3_FCM (1).pptx`): minimal satu notifikasi bermakna yang saat ditekan membuka layar detail yang sesuai. Rancangannya (notifikasi apa, nasib polling, perubahan kontrak) belum diputuskan. Ketentuan slide: `firebase_messaging` 17, `minSdk 24`, penanda perangkat memakai Firebase Installation ID (`onRegistered` + `register()`), **bukan** `getToken()` yang sudah usang; `firebase_options.dart` dan `google-services.json` tidak disebarkan (sudah di `mobile/.gitignore`). Kelompok memakai **satu project Firebase bersama**; berkas konfigurasinya dibagikan lewat jalur privat, bukan git. `firebase-admin` (Node) bisa mengirim langsung ke FID lewat field `fid` (satu perangkat) atau `fids` di `sendEachForMulticast` (maks 500); `token` sudah usang. Nilai `data` harus string. Kode error FCM `UNREGISTERED` berarti FID harus dihapus dari server.
 
 ## Struktur
-- `lib/features/auth/`: splash dan login.
-- `lib/features/jelajahi_ukm/`: Modul 1 (tab UKM).
-- `lib/screens/home_screen.dart`, `post_detail_screen.dart`: Home, feed, detail postingan, komentar (Modul 2).
-- `lib/features/oprec/`: **Modul 3.**
-  - `data/oprec_repository.dart` (antarmuka), `fake_oprec_repository.dart`, `oprec_providers.dart` (`oprecRepositoryProvider`).
-  - `models/oprec_post.dart`, `models/registration.dart`.
-  - `presentation/screens/oprec_detail_screen.dart`, `oprec_form_screen.dart`.
-- `lib/utils/validators.dart`: validator Nama, NIM, Motivasi (dipakai bersama).
-- `lib/theme/`: warna utama `#2C6E49`.
+Proyek dirombak (9 Des 2026) menjadi lapisan `ui` / `domain` / `data` / `config`, bukan lagi per fitur.
+- `lib/config/`: `api_config.dart`, `*_providers.dart` (provider Riverpod). **`oprec_providers.dart` memuat `oprecRepositoryProvider` dan data dummy oprec.**
+- `lib/domain/models/`: model bersama. Modul 3: `oprec_post.dart`, `registration.dart`.
+- `lib/data/repositories/`: antarmuka dan implementasi. Modul 3: `oprec_repository.dart` (antarmuka), `fake_oprec_repository.dart`.
+- `lib/data/services/`: `api_client.dart`, `notification_polling_service.dart`, `storage_service.dart`.
+- `lib/ui/oprec/widgets/`: **layar Modul 3** (`oprec_detail_screen.dart`, `oprec_form_screen.dart`).
+- `lib/ui/auth/`, `lib/ui/jelajahi_ukm/`, `lib/ui/home/`, `lib/ui/post_detail/`, `lib/ui/profile/`: modul lain.
+- `lib/ui/core/themes/`: warna utama `#2C6E49`, `app_colors.dart`, `oprec_theme.dart`. `lib/ui/core/widgets/`: widget bersama.
+- `lib/utils/validators.dart`: validator Nama, NIM, Prodi, WhatsApp, Motivasi (dipakai bersama).
+- `lib/routing/app_routes.dart`: rute. `mobile/testing/`: fake dan fixture untuk test.
 
 ## Keputusan yang sudah final (Modul 3)
 - Satu postingan oprec = satu baris `posts` (`category = 'oprec'`) + satu baris `oprec_details` (`open_at`, `close_at`, `poster_url`).
@@ -41,22 +52,27 @@ Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi.
 
 ## Perintah
 ```
+cd mobile
 flutter pub get
 flutter analyze      # harus bersih (No issues found)
-flutter test         # saat ini 37 test, semuanya lulus
+flutter test         # saat ini 60 test, semuanya lulus
 flutter run
 ```
 Setelah mengubah kode: jalankan `flutter analyze` dan `flutter test`. Tambahkan test untuk model baru (pemetaan JSON, enum status) dan untuk layar yang ditambah.
 
 ## Konvensi
-- Teks UI dalam Bahasa Indonesia. Warna dan gaya lewat `lib/theme/`, jangan hard-code warna baru.
+- Teks UI dalam Bahasa Indonesia. Warna dan gaya lewat `lib/ui/core/themes/`, jangan hard-code warna baru.
 - Error yang aman ditampilkan ke user dibungkus `RegistrationException(message)`.
-- Jangan commit `build/` dan `.dart_tool/`.
-- Kerjakan bertahap sesuai tabel "Rencana pengerjaan" di `docs/modul3.md`; tahap 1 sampai 3 (tanpa backend) dulu.
+- Jangan commit `build/`, `.dart_tool/`, `.env`, atau berkas rahasia Firebase. Aturan abaikan ada per proyek (`mobile/.gitignore`, `backend/.gitignore`) plus aturan umum di `.gitignore` root.
+- Kerjakan bertahap sesuai tabel "Rencana pengerjaan" di `docs/modul3.md`. Layar baru dibuat dulu dengan `FakeOprecRepository`, lalu `RemoteOprecRepository` menyusul.
 
-## Hal yang perlu diperhatikan saat nanti terhubung ke API
-- `lib/screens/detail_screen.dart` masih memakai model lama `lib/models/ukm.dart` yang punya `category`; API tidak punya field itu. Ganti atau hapus barisnya.
+## Hal yang perlu diperhatikan saat menghubungkan Modul 3 ke API
+- `OprecPost` masih memakai `posterAsset` (aset lokal) dan belum punya `fromJson`/`posterUrl`; pakai `ApiConfig.resolveMediaUrl` untuk URL media.
+- `GET /registrations` dan `GET /registrations/{id}` mengirim ringkasan postingan (`includePost`), tetapi model `Registration` belum punya field untuknya (judul, UKM, logo, `close_at`). Tambahkan sebelum membuat layar Pendaftaran Saya, dan isi juga di `FakeOprecRepository`.
+- Unggah berkas memakai field multipart `files[<required_file_id>]` (sesuai `oprec.routes.js`).
+- Urutan pemeriksaan edit/batal di server dan Fake sudah sama: `REGISTRATION_LOCKED` dulu, baru `OPREC_CLOSED`.
+- `lib/ui/home/widgets/detail_screen.dart` masih memakai model lama `lib/domain/models/legacy_ukm.dart` yang punya `category`; API tidak punya field itu. Ganti atau hapus barisnya (Modul 1/2, bilang dulu).
 - Tampilan komentar menampilkan program studi penulis (`dept`), tetapi API komentar tidak mengirim `prodi`. Hapus atau ganti baris itu.
-- Emulator Android mengakses laptop lewat `10.0.2.2`, bukan `localhost`. Android 9 ke atas memblokir HTTP polos; aktifkan `usesCleartextTraffic` selama pengembangan.
+- Emulator Android mengakses laptop lewat `10.0.2.2`, bukan `localhost` (sudah ditangani `ApiConfig`). `usesCleartextTraffic` sudah diaktifkan di `AndroidManifest.xml`.
 - Unggah berkas: `MultipartFile.fromFile(file.path!)`. `PlatformFile.path` bernilai null di web, tetapi target proyek ini Android.
 - Windows: bila Gradle error "different roots", letakkan proyek di drive yang sama dengan Pub cache.
