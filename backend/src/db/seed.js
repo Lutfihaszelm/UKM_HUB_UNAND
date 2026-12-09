@@ -14,11 +14,11 @@ const uComment = (n) => `50000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const uNotif = (n) => `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 /**
- * Menyalin gambar dari assets/images Flutter ke backend/uploads/public/images
+ * Menyalin gambar dari mobile/assets/images Flutter ke backend/uploads/public/images
  * serta membuat berkas PDF contoh untuk lampiran postingan.
  */
 function preparePublicAssets() {
-  const flutterImagesDir = path.resolve(__dirname, '../../../assets/images');
+  const flutterImagesDir = path.resolve(__dirname, '../../../mobile/assets/images');
   const publicImagesDir = path.join(env.uploadsPublicDir, 'images');
   const publicAttachmentsDir = path.join(env.uploadsPublicDir, 'attachments');
 

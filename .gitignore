@@ -1,59 +1,30 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+# Aturan umum untuk seluruh monorepo.
+# Aturan khusus proyek ada di mobile/.gitignore, backend/.gitignore, dan admin-web/.gitignore.
 
-# IntelliJ related
+# Sistem operasi dan editor
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+.history
+.idea/
 *.iml
 *.ipr
 *.iws
-.idea/
+# .vscode/ sengaja tidak diabaikan (konfigurasi launch boleh dibagikan)
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Rahasia: jangan pernah di-commit
+.env
+.env.*
+!.env.example
+# Kunci service account Firebase untuk backend (firebase-admin)
+*firebase-adminsdk*.json
+serviceAccountKey*.json
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
+# Cache lokal ekstensi VS Code "GitHub Copilot app modernization"
+.github/modernize/
 
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Widget Preview related
-.widget_preview/
-
-# Dokumen internal tugas besar (PRD, aturan, ERD/API) - jangan dipush
+# Dokumen internal tugas besar - jangan dipush
 README(JGN DIPUSH)/
-
-# Backend (Node.js / Express)
-backend/node_modules/
-backend/.env
-backend/uploads/public/*
-!backend/uploads/public/.gitkeep
-backend/uploads/private/*
-!backend/uploads/private/.gitkeep
+# Slide praktikum (materi kuliah, bukan bagian proyek)
+docs/Slide_Praktikum_*.pptx
