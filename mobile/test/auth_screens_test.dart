@@ -91,6 +91,8 @@ void main() {
     expect(find.text('Ayo kenali PKM yang ada di UNAND'), findsOneWidget);
     expect(find.text('Email/NIM'), findsOneWidget);
     expect(find.text('Kata Sandi'), findsOneWidget);
+    expect(find.text('Masukkan email atau NIM'), findsOneWidget);
+    expect(find.text('Masukkan kata sandi'), findsOneWidget);
     expect(find.text('Ingat saya'), findsOneWidget);
     expect(find.text('Masuk Sekarang'), findsOneWidget);
     expect(find.text('Aktivasi Akun'), findsOneWidget);
