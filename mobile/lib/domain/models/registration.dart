@@ -75,6 +75,35 @@ class RegistrationFile {
       );
 }
 
+/// Ringkasan postingan oprec yang ikut dikirim `GET /registrations` dan
+/// `GET /registrations/{id}` (field `post`), untuk layar Pendaftaran Saya.
+class RegistrationPost {
+  final String id;
+  final String title;
+  final String ukmName;
+
+  /// URL logo dari server; pada data palsu berisi path aset lokal.
+  final String? logoUrl;
+  final DateTime closeAt;
+
+  const RegistrationPost({
+    required this.id,
+    required this.title,
+    required this.ukmName,
+    required this.logoUrl,
+    required this.closeAt,
+  });
+
+  factory RegistrationPost.fromJson(Map<String, dynamic> json) =>
+      RegistrationPost(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        ukmName: json['ukm_name'] as String,
+        logoUrl: json['logo_url'] as String?,
+        closeAt: DateTime.parse(json['close_at'] as String),
+      );
+}
+
 class Registration {
   final String id;
   final String postId;
@@ -96,6 +125,9 @@ class Registration {
   /// Kosong pada daftar; terisi pada detail (GET /registrations/{id}).
   final List<StatusChange> history;
 
+  /// Ringkasan oprec; hanya ada pada GET /registrations dan detailnya.
+  final RegistrationPost? post;
+
   const Registration({
     required this.id,
     required this.postId,
@@ -111,12 +143,14 @@ class Registration {
     required this.updatedAt,
     this.cancelledAt,
     this.history = const [],
+    this.post,
   });
 
   factory Registration.fromJson(Map<String, dynamic> json) {
     final cancelledAt = json['cancelled_at'] as String?;
     final history = json['history'] as List<dynamic>? ?? const [];
     final files = json['files'] as List<dynamic>;
+    final post = json['post'] as Map<String, dynamic>?;
     return Registration(
       id: json['id'] as String,
       postId: json['post_id'] as String,
@@ -136,6 +170,7 @@ class Registration {
       history: history
           .map((e) => StatusChange.fromJson(e as Map<String, dynamic>))
           .toList(),
+      post: post == null ? null : RegistrationPost.fromJson(post),
     );
   }
 
@@ -151,6 +186,7 @@ class Registration {
     DateTime? updatedAt,
     DateTime? cancelledAt,
     List<StatusChange>? history,
+    RegistrationPost? post,
   }) {
     return Registration(
       id: id,
@@ -167,6 +203,7 @@ class Registration {
       updatedAt: updatedAt ?? this.updatedAt,
       cancelledAt: cancelledAt ?? this.cancelledAt,
       history: history ?? this.history,
+      post: post ?? this.post,
     );
   }
 }
