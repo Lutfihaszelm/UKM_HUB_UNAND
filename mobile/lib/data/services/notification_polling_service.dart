@@ -274,17 +274,21 @@ class NotificationPollingService {
   }
 
   Future<void> _onNotificationTapped(NotificationResponse response) async {
-    final rawPayload = response.payload;
+    var data = <String, dynamic>{};
+    try {
+      data = Map<String, dynamic>.from(
+        jsonDecode(response.payload ?? '{}') as Map,
+      );
+    } catch (_) {}
+    await openNotification(data);
+  }
+
+  /// Buka layar tujuan notifikasi (dipakai juga oleh PushService).
+  Future<void> openNotification(Map<String, dynamic> decoded) async {
     final nav = navigatorKey?.currentState;
     if (nav == null) return;
 
-    if (rawPayload == null || rawPayload.isEmpty) {
-      nav.pushNamed(AppRoutes.notifications);
-      return;
-    }
-
     try {
-      final decoded = Map<String, dynamic>.from(jsonDecode(rawPayload) as Map);
       final notifId = decoded['id']?.toString();
       final postId =
           (decoded['post_id'] ?? decoded['ref_id'])?.toString().trim();
