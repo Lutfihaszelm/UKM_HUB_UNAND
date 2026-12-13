@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
+import 'package:ukm_hub/domain/models/registration.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/utils/validators.dart';
@@ -24,14 +25,19 @@ class _PickedFile {
   });
 }
 
+/// Form pendaftaran oprec. Dengan [initial], form menjadi mode ubah:
+/// field terisi data lama, slot yang sudah berisi berkas tidak wajib dipilih
+/// ulang, dan yang dikirim hanya field serta berkas yang berubah (PATCH).
 class OprecFormScreen extends StatefulWidget {
   final OprecPost post;
   final OprecRepository repository;
+  final Registration? initial;
 
   const OprecFormScreen({
     super.key,
     required this.post,
     required this.repository,
+    this.initial,
   });
 
   @override
@@ -55,6 +61,33 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
 
   List<RequiredFile> get _slots => widget.post.requiredFiles;
 
+  bool get _isEdit => widget.initial != null;
+
+  /// Berkas yang sudah terkirim sebelumnya (mode ubah), berkunci slot.
+  late final Map<String, RegistrationFile> _existing = {
+    for (final file in widget.initial?.files ?? const <RegistrationFile>[])
+      file.requiredFileId: file,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    if (initial != null) {
+      _nameController.text = initial.name;
+      _nimController.text = initial.nim;
+      _prodiController.text = initial.prodi;
+      _whatsappController.text = initial.whatsapp;
+      _motivationController.text = initial.motivation;
+    }
+  }
+
+  /// Nilai baru bila berbeda dari data lama; null berarti tidak dikirim.
+  String? _changed(TextEditingController controller, String old) {
+    final value = controller.text.trim();
+    return value == old ? null : value;
+  }
+
   bool get _isFormValid =>
       Validators.name(_nameController.text) == null &&
       Validators.nim(_nimController.text) == null &&
@@ -75,7 +108,10 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
 
   String? _validateSlot(RequiredFile slot) {
     final picked = _picked[slot.id];
-    if (picked == null) return slot.isRequired ? 'Berkas wajib diunggah' : null;
+    if (picked == null) {
+      if (_existing.containsKey(slot.id)) return null; // berkas lama dipakai
+      return slot.isRequired ? 'Berkas wajib diunggah' : null;
+    }
     return picked.error;
   }
 
@@ -108,8 +144,10 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
       if (photo == null) return;
       await _setFile(slot, field, photo);
     } on PlatformException {
-      _showMessage('Kamera tidak bisa dibuka. Periksa izin kamera.',
-          isError: true);
+      _showMessage(
+        'Kamera tidak bisa dibuka. Periksa izin kamera.',
+        isError: true,
+      );
     }
   }
 
@@ -131,12 +169,14 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     final preview = isImage ? await file.readAsBytes() : null;
 
     if (!mounted) return;
-    setState(() => _picked[slot.id] = _PickedFile(
-          file: file,
-          size: size,
-          preview: preview,
-          error: error,
-        ));
+    setState(
+      () => _picked[slot.id] = _PickedFile(
+        file: file,
+        size: size,
+        preview: preview,
+        error: error,
+      ),
+    );
     field.didChange(null); // jalankan ulang validasi slot ini
   }
 
@@ -161,22 +201,52 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     // 1. Validasi dulu
     if (!_formKey.currentState!.validate()) return;
 
+    final initial = widget.initial;
+    final files = _picked.map(
+      (slotId, picked) => MapEntry(slotId, picked.file),
+    );
+    String? name, nim, prodi, whatsapp, motivation;
+    if (initial != null) {
+      name = _changed(_nameController, initial.name);
+      nim = _changed(_nimController, initial.nim);
+      prodi = _changed(_prodiController, initial.prodi);
+      whatsapp = _changed(_whatsappController, initial.whatsapp);
+      motivation = _changed(_motivationController, initial.motivation);
+      final nothingChanged =
+          [name, nim, prodi, whatsapp, motivation].every((v) => v == null) &&
+          files.isEmpty;
+      if (nothingChanged) {
+        _showMessage('Belum ada data yang diubah.');
+        return;
+      }
+    }
+
     // 2. Mulai loading
     setState(() => _isSubmitting = true);
 
     try {
       // 3. Kirim lewat repository, maksimal menunggu 15 detik
-      final registration = await widget.repository
-          .submitRegistration(
-            post: widget.post,
-            name: _nameController.text.trim(),
-            nim: _nimController.text.trim(),
-            prodi: _prodiController.text.trim(),
-            whatsapp: _whatsappController.text.trim(),
-            motivation: _motivationController.text.trim(),
-            files: _picked.map((slotId, picked) => MapEntry(slotId, picked.file)),
-          )
-          .timeout(const Duration(seconds: 15));
+      final Future<Registration> request = initial == null
+          ? widget.repository.submitRegistration(
+              post: widget.post,
+              name: _nameController.text.trim(),
+              nim: _nimController.text.trim(),
+              prodi: _prodiController.text.trim(),
+              whatsapp: _whatsappController.text.trim(),
+              motivation: _motivationController.text.trim(),
+              files: files,
+            )
+          // Mode ubah: hanya field dan slot yang berubah (PATCH).
+          : widget.repository.updateRegistration(
+              initial.id,
+              name: name,
+              nim: nim,
+              prodi: prodi,
+              whatsapp: whatsapp,
+              motivation: motivation,
+              files: files.isEmpty ? null : files,
+            );
+      final registration = await request.timeout(const Duration(seconds: 15));
 
       if (!mounted) return;
       Navigator.pop(context, registration);
@@ -217,7 +287,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                 ),
               ),
               Text(
-                'Formulir Pendaftaran',
+                _isEdit ? 'Ubah Pendaftaran' : 'Formulir Pendaftaran',
                 textAlign: TextAlign.center,
                 style: textTheme.displaySmall?.copyWith(
                   color: colors.primary,
@@ -290,7 +360,9 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
               ),
               for (final slot in _slots)
                 _LabeledField(
-                  label: slot.isRequired ? slot.label : '${slot.label} (opsional)',
+                  label: slot.isRequired
+                      ? slot.label
+                      : '${slot.label} (opsional)',
                   child: _buildFileSlot(slot),
                 ),
               const SizedBox(height: 8),
@@ -300,8 +372,9 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                   foregroundColor: AppColors.textOnButton,
                   minimumSize: const Size.fromHeight(52),
                   shape: const StadiumBorder(),
-                  textStyle: textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  textStyle: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 onPressed: (_isFormValid && !_isSubmitting) ? _submit : null,
                 child: _isSubmitting
@@ -310,7 +383,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : const Text('KONFIRMASI'),
+                    : Text(_isEdit ? 'SIMPAN PERUBAHAN' : 'KONFIRMASI'),
               ),
             ],
           ),
@@ -327,11 +400,13 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
       builder: (field) => _FileSlotCard(
         accept: slot.accept,
         picked: _picked[slot.id],
+        existingName: _existing[slot.id]?.name,
         // Pesan "wajib" baru tampil setelah user mencoba mengirim.
         errorText: field.errorText,
         onPickFile: () => _pickFromFiles(slot, field),
-        onCamera:
-            slot.accept.allowsCamera ? () => _pickFromCamera(slot, field) : null,
+        onCamera: slot.accept.allowsCamera
+            ? () => _pickFromCamera(slot, field)
+            : null,
         // Slot wajib cukup diganti dengan memilih ulang; desain tidak punya
         // tombol hapus, jadi tombol ini hanya untuk slot opsional.
         onRemove: slot.isRequired ? null : () => _removeFile(slot, field),
@@ -359,9 +434,7 @@ class _LabeledField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
+            style: Theme.of(context).textTheme.titleSmall
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
@@ -376,6 +449,9 @@ class _LabeledField extends StatelessWidget {
 class _FileSlotCard extends StatelessWidget {
   final FileAccept accept;
   final _PickedFile? picked;
+
+  /// Nama berkas yang sudah terkirim (mode ubah); dipakai bila belum diganti.
+  final String? existingName;
   final String? errorText;
   final VoidCallback onPickFile;
   final VoidCallback? onCamera;
@@ -384,6 +460,7 @@ class _FileSlotCard extends StatelessWidget {
   const _FileSlotCard({
     required this.accept,
     required this.picked,
+    this.existingName,
     required this.errorText,
     required this.onPickFile,
     required this.onCamera,
@@ -397,13 +474,23 @@ class _FileSlotCard extends StatelessWidget {
     final error = errorText ?? picked?.error;
 
     final status = error != null
-        ? Text(error,
+        ? Text(
+            error,
             style: textTheme.bodySmall?.copyWith(
-                color: colors.error, fontStyle: FontStyle.italic))
+              color: colors.error,
+              fontStyle: FontStyle.italic,
+            ),
+          )
         : Text(
-            picked == null ? 'Format ${accept.label}, maks 2 MB' : 'Siap dikirim',
+            picked != null
+                ? 'Siap dikirim'
+                : existingName != null
+                ? 'Sudah terunggah. Pilih lagi untuk mengganti.'
+                : 'Format ${accept.label}, maks 2 MB',
             style: textTheme.bodySmall?.copyWith(
-              color: picked == null ? colors.outline : colors.primary,
+              color: picked == null && existingName == null
+                  ? colors.outline
+                  : colors.primary,
               fontStyle: FontStyle.italic,
               fontWeight: FontWeight.w600,
             ),
@@ -432,11 +519,12 @@ class _FileSlotCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  picked?.file.name ?? 'Belum ada berkas',
+                  picked?.file.name ?? existingName ?? 'Belum ada berkas',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 status,
@@ -458,7 +546,8 @@ class _FileSlotCard extends StatelessWidget {
                 backgroundColor: AppColors.oprecCameraButton,
                 foregroundColor: AppColors.textPrimary,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 minimumSize: const Size(44, 44),
               ),
               onPressed: onCamera,
@@ -470,7 +559,8 @@ class _FileSlotCard extends StatelessWidget {
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: onPickFile,
             icon: const Icon(Icons.upload, size: 20),

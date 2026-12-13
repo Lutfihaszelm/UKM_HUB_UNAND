@@ -44,11 +44,24 @@ class FakeOprecRepository implements OprecRepository {
 
   bool _isClosed(String postId) => _posts[postId]?.isClosed ?? false;
 
-  /// can_modify dihitung saat dibaca, seperti di server.
+  /// can_modify dan ringkasan post dihitung saat dibaca, seperti di server.
   Registration _view(Registration r) => r.copyWith(
         canModify:
             r.status == RegistrationStatus.menunggu && !_isClosed(r.postId),
+        post: _summaryOf(r.postId),
       );
+
+  RegistrationPost? _summaryOf(String postId) {
+    final post = _posts[postId];
+    if (post == null) return null;
+    return RegistrationPost(
+      id: post.id,
+      title: post.title,
+      ukmName: post.ukmName,
+      logoUrl: post.logoUKM,
+      closeAt: post.closeDate,
+    );
+  }
 
   /// Pastikan pendaftaran masih boleh diedit / dibatalkan.
   void _ensureModifiable(Registration r) {
@@ -86,9 +99,15 @@ class FakeOprecRepository implements OprecRepository {
   }
 
   @override
-  Future<List<OprecPost>> fetchOprecPosts({bool onlyOpen = false}) async {
+  Future<List<OprecPost>> fetchOprecPosts({OprecListStatus? status}) async {
     await _simulateRequest();
-    return _posts.values.where((p) => !onlyOpen || !p.isClosed).toList();
+    return _posts.values
+        .where((p) => switch (status) {
+              null => true,
+              OprecListStatus.open => !p.isClosed,
+              OprecListStatus.closed => p.isClosed,
+            })
+        .toList();
   }
 
   @override

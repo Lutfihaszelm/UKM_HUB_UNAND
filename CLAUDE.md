@@ -25,12 +25,13 @@ Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi.
 - **Dosen kini mewajibkan FCM** (Praktikum 3, `docs/Slide_Praktikum_3_FCM (1).pptx`): minimal satu notifikasi bermakna yang saat ditekan membuka layar detail yang sesuai. Rancangannya (notifikasi apa, nasib polling, perubahan kontrak) belum diputuskan. Ketentuan slide: `firebase_messaging` 17, `minSdk 24`, penanda perangkat memakai Firebase Installation ID (`onRegistered` + `register()`), **bukan** `getToken()` yang sudah usang; `firebase_options.dart` dan `google-services.json` tidak disebarkan (sudah di `mobile/.gitignore`). Kelompok memakai **satu project Firebase bersama**; berkas konfigurasinya dibagikan lewat jalur privat, bukan git. `firebase-admin` (Node) bisa mengirim langsung ke FID lewat field `fid` (satu perangkat) atau `fids` di `sendEachForMulticast` (maks 500); `token` sudah usang. Nilai `data` harus string. Kode error FCM `UNREGISTERED` berarti FID harus dihapus dari server.
 
 ## Struktur
-Proyek dirombak (9 Des 2026) menjadi lapisan `ui` / `domain` / `data` / `config`, bukan lagi per fitur.
+Proyek dirombak (9 Des 2026) menjadi lapisan `ui` / `domain` / `data` / `config`, bukan lagi per fitur. Polanya **MVVM** (diminta dosen): View = widget di `ui/<fitur>/widgets/`, ViewModel = Riverpod `Notifier`/`AsyncNotifier` di `ui/<fitur>/view_models/`, Model = `domain/models/` + repository di `data/`. View hanya menampilkan state dan memanggil method ViewModel; ViewModel yang memanggil repository. Auth, Modul 1, dan layar Modul 3 baru sudah begini; `oprec_detail_screen.dart` dan `oprec_form_screen.dart` masih memanggil repository langsung dari `State` (belum dipindah).
 - `lib/config/`: `api_config.dart`, `*_providers.dart` (provider Riverpod). **`oprec_providers.dart` memuat `oprecRepositoryProvider` dan data dummy oprec.**
 - `lib/domain/models/`: model bersama. Modul 3: `oprec_post.dart`, `registration.dart`.
 - `lib/data/repositories/`: antarmuka dan implementasi. Modul 3: `oprec_repository.dart` (antarmuka), `fake_oprec_repository.dart`.
 - `lib/data/services/`: `api_client.dart`, `notification_polling_service.dart`, `storage_service.dart`.
-- `lib/ui/oprec/widgets/`: **layar Modul 3** (`oprec_detail_screen.dart`, `oprec_form_screen.dart`).
+- `lib/ui/oprec/widgets/`: **layar Modul 3**: `oprec_list_screen.dart` (tab ke-3 Home, tombol "Pendaftaran Saya" di header), `oprec_detail_screen.dart`, `oprec_form_screen.dart` (daftar baru, atau mode ubah dengan `initial`), `my_registrations_screen.dart`, `registration_detail_screen.dart` (garis waktu, ubah, batal), `registration_status_chip.dart`.
+- `lib/ui/oprec/view_models/`: `oprec_list_view_model.dart`, `registration_view_models.dart` (Pendaftaran Saya dan detail per id). Rute `AppRoutes.registrationDetail` menerima **id pendaftaran (String)**, supaya notifikasi FCM cukup membawa `registration_id`.
 - `lib/ui/auth/`, `lib/ui/jelajahi_ukm/`, `lib/ui/home/`, `lib/ui/post_detail/`, `lib/ui/profile/`: modul lain.
 - `lib/ui/core/themes/`: warna utama `#2C6E49`, `app_colors.dart`, `oprec_theme.dart`. `lib/ui/core/widgets/`: widget bersama.
 - `lib/utils/validators.dart`: validator Nama, NIM, Prodi, WhatsApp, Motivasi (dipakai bersama).
@@ -55,7 +56,7 @@ Proyek dirombak (9 Des 2026) menjadi lapisan `ui` / `domain` / `data` / `config`
 cd mobile
 flutter pub get
 flutter analyze      # harus bersih (No issues found)
-flutter test         # saat ini 60 test, semuanya lulus
+flutter test         # saat ini 75 test, semuanya lulus
 flutter run
 ```
 Setelah mengubah kode: jalankan `flutter analyze` dan `flutter test`. Tambahkan test untuk model baru (pemetaan JSON, enum status) dan untuk layar yang ditambah.
@@ -68,7 +69,8 @@ Setelah mengubah kode: jalankan `flutter analyze` dan `flutter test`. Tambahkan 
 
 ## Hal yang perlu diperhatikan saat menghubungkan Modul 3 ke API
 - `OprecPost` masih memakai `posterAsset` (aset lokal) dan belum punya `fromJson`/`posterUrl`; pakai `ApiConfig.resolveMediaUrl` untuk URL media.
-- `GET /registrations` dan `GET /registrations/{id}` mengirim ringkasan postingan (`includePost`), tetapi model `Registration` belum punya field untuknya (judul, UKM, logo, `close_at`). Tambahkan sebelum membuat layar Pendaftaran Saya, dan isi juga di `FakeOprecRepository`.
+- Ringkasan postingan dari `GET /registrations` dan `/registrations/{id}` sudah dipetakan ke `Registration.post` (`RegistrationPost`) dan diisi Fake. `logoUrl` di Fake berisi path aset, dari server berupa URL; `UkmLogo` baru mendukung aset, jadi perlu dukungan URL (`ApiConfig.resolveMediaUrl`) saat beralih ke `RemoteOprecRepository`.
+- `fetchOprecPosts({OprecListStatus? status})` sama dengan query `status=open|closed`; null berarti semua.
 - Unggah berkas memakai field multipart `files[<required_file_id>]` (sesuai `oprec.routes.js`).
 - Urutan pemeriksaan edit/batal di server dan Fake sudah sama: `REGISTRATION_LOCKED` dulu, baru `OPREC_CLOSED`.
 - `lib/ui/home/widgets/detail_screen.dart` masih memakai model lama `lib/domain/models/legacy_ukm.dart` yang punya `category`; API tidak punya field itu. Ganti atau hapus barisnya (Modul 1/2, bilang dulu).

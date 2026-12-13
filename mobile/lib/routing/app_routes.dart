@@ -13,7 +13,9 @@ import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_post_detail_screen.dart';
 import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/ui/core/themes/oprec_theme.dart';
+import 'package:ukm_hub/ui/oprec/widgets/my_registrations_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_detail_screen.dart';
+import 'package:ukm_hub/ui/oprec/widgets/registration_detail_screen.dart';
 import 'package:ukm_hub/domain/models/legacy_ukm.dart';
 import 'package:ukm_hub/ui/home/widgets/catatan_form_screen.dart';
 import 'package:ukm_hub/ui/home/widgets/detail_screen.dart';
@@ -40,6 +42,11 @@ class AppRoutes {
   static const String feed = '/feed';
   static const String notifications = '/notifications';
   static const String ukmPostDetail = '/ukm-post-detail';
+
+  // Modul 3: Pendaftaran Saya. registrationDetail menerima id pendaftaran
+  // (String), supaya notifikasi cukup membawa registration_id.
+  static const String myRegistrations = '/my-registrations';
+  static const String registrationDetail = '/registration-detail';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -89,6 +96,26 @@ class AppRoutes {
                   repository: ref.read(oprecRepositoryProvider),
                 ),
               ),
+            ),
+            settings: settings,
+          );
+        }
+        return null;
+      case myRegistrations:
+        return MaterialPageRoute<void>(
+          builder: (_) => Theme(
+            data: buildOprecTheme(),
+            child: const MyRegistrationsScreen(),
+          ),
+          settings: settings,
+        );
+      case registrationDetail:
+        final args = settings.arguments;
+        if (args is String && args.isNotEmpty) {
+          return MaterialPageRoute<void>(
+            builder: (_) => Theme(
+              data: buildOprecTheme(),
+              child: RegistrationDetailScreen(registrationId: args),
             ),
             settings: settings,
           );
