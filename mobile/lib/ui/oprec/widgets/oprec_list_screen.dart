@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
@@ -630,11 +631,7 @@ class _Poster extends StatelessWidget {
             Positioned.fill(
               child: post.posterAsset == null
                   ? placeholder
-                  : Image.asset(
-                      post.posterAsset!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => placeholder,
-                    ),
+                  : AppImage(path: post.posterAsset, fallback: placeholder),
             ),
           ],
         ),
