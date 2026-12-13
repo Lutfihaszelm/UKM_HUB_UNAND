@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ukm_hub/config/oprec_providers.dart';
+import 'package:ukm_hub/data/repositories/fake_oprec_repository.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/home/widgets/home_screen.dart';
 import 'package:ukm_hub/utils/validators.dart';
@@ -18,6 +20,11 @@ void _ignoreOverflow() {
 }
 
 Widget _app() => ProviderScope(
+  overrides: [
+    oprecRepositoryProvider.overrideWithValue(
+      FakeOprecRepository(posts: kDummyOprecPosts),
+    ),
+  ],
   child: MaterialApp(
     home: const HomeScreen(),
     onGenerateRoute: AppRoutes.onGenerateRoute,
@@ -45,6 +52,8 @@ void main() {
     expect(find.text('Jelajahi UKM'), findsOneWidget);
     expect(find.text('Cari Passion Anda Disini'), findsOneWidget);
     expect(find.text('AIESEC'), findsOneWidget);
+    // Kartu oprec Home memuat lewat Fake (latensi 2 detik).
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('Kartu oprec di Home membuka Detail Oprec lalu Form (Modul 3)', (

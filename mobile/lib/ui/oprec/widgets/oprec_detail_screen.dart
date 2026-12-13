@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
@@ -217,11 +218,7 @@ class _PosterImage extends StatelessWidget {
 
     final image = assetPath == null
         ? placeholder
-        : Image.asset(
-            assetPath!,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => placeholder,
-          );
+        : AppImage(path: assetPath, fallback: placeholder);
     if (blur < 0.1) return image;
     return ClipRect(
       child: ImageFiltered(
@@ -322,10 +319,10 @@ class _OprecHeader extends StatelessWidget {
           height: 110,
           child: post.logoUKM == null
               ? placeholder
-              : Image.asset(
-                  post.logoUKM!,
+              : AppImage(
+                  path: post.logoUKM,
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => placeholder,
+                  fallback: placeholder,
                 ),
         ),
         const SizedBox(width: 14),
