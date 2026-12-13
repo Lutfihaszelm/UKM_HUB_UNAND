@@ -231,6 +231,26 @@ void main() {
       expect(c.read(profilePhotoViewModelProvider), isFalse);
     });
 
+    // Regresi: saat galeri/kamera terbuka, aplikasi di latar belakang dan
+    // tidak ada layar yang memakai ViewModel. Dulu provider autoDispose
+    // dibuang di tengah unggahan ("Cannot use the Ref ... after it has been
+    // disposed") dan user melihat "Gagal membuka foto".
+    test('unggah tetap selesai walau tidak ada layar yang memakai ViewModel',
+        () async {
+      final repo = _FakeAuthRepository();
+      final c = ProviderContainer(overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+      ]);
+      addTearDown(c.dispose);
+
+      final error =
+          await c.read(profilePhotoViewModelProvider.notifier).upload(smallPhoto);
+
+      expect(error, isNull);
+      expect(repo.uploads, 1);
+      expect(c.read(currentUserProvider)!.avatarUrl, _avatarUrl);
+    });
+
     test('foto lebih dari 2 MB ditolak tanpa memanggil server', () async {
       final repo = _FakeAuthRepository();
       final c = container(repo);

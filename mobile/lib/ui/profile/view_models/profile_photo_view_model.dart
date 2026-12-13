@@ -22,22 +22,35 @@ class ProfilePhotoViewModel extends Notifier<bool> {
   /// yang aman ditampilkan ke user.
   Future<String?> upload(XFile photo) async {
     if (state) return null;
-    if (await photo.length() > kMaxAvatarBytes) {
-      return 'Ukuran foto maksimal 2 MB.';
+    // Selama galeri/kamera terbuka aplikasi ada di latar belakang dan tidak
+    // ada layar yang memakai ViewModel ini. Tanpa keepAlive, provider
+    // autoDispose dibuang di tengah unggahan.
+    final link = ref.keepAlive();
+    try {
+      if (await photo.length() > kMaxAvatarBytes) {
+        return 'Ukuran foto maksimal 2 MB.';
+      }
+      return await _run(
+        () => ref.read(authRepositoryProvider).uploadAvatar(photo),
+        fallback: 'Gagal mengunggah foto profil. Coba lagi.',
+      );
+    } finally {
+      link.close();
     }
-    return _run(
-      () => ref.read(authRepositoryProvider).uploadAvatar(photo),
-      fallback: 'Gagal mengunggah foto profil. Coba lagi.',
-    );
   }
 
   /// Menghapus foto profil; tampilan kembali ke inisial nama.
-  Future<String?> remove() {
-    if (state) return Future.value();
-    return _run(
-      () => ref.read(authRepositoryProvider).deleteAvatar(),
-      fallback: 'Gagal menghapus foto profil. Coba lagi.',
-    );
+  Future<String?> remove() async {
+    if (state) return null;
+    final link = ref.keepAlive();
+    try {
+      return await _run(
+        () => ref.read(authRepositoryProvider).deleteAvatar(),
+        fallback: 'Gagal menghapus foto profil. Coba lagi.',
+      );
+    } finally {
+      link.close();
+    }
   }
 
   Future<String?> _run(
