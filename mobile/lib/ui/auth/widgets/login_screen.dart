@@ -70,6 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 children: [
                   AuthField(
                     label: 'Email/NIM',
+                    hintText: 'Masukkan email atau NIM',
                     controller: _emailOrNimController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
@@ -79,6 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 16),
                   AuthField(
                     label: 'Kata Sandi',
+                    hintText: 'Masukkan kata sandi',
                     controller: _passwordController,
                     obscureText: authState.obscurePassword,
                     textInputAction: TextInputAction.done,
