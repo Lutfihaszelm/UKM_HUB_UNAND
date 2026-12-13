@@ -5,8 +5,8 @@ import 'package:ukm_hub/data/repositories/remote_oprec_repository.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 
-/// Satu instance repository untuk seluruh aplikasi, supaya data pendaftaran
-/// tidak hilang saat pindah halaman. Nanti cukup ganti ke repository API.
+/// Repository Modul 3 untuk seluruh aplikasi: server (`/api/v1`). Test
+/// menimpanya dengan `FakeOprecRepository` lewat `overrideWithValue`.
 final oprecRepositoryProvider = Provider<OprecRepository>(
     (ref) => RemoteOprecRepository(ApiClient()));
 
@@ -16,7 +16,7 @@ final openOprecPostsProvider = FutureProvider.autoDispose<List<OprecPost>>(
         .watch(oprecRepositoryProvider)
         .fetchOprecPosts(status: OprecListStatus.open));
 
-/// Postingan oprec dummy (sementara, sebelum terhubung ke API backend admin).
+/// Postingan oprec dummy untuk `FakeOprecRepository` (test dan pratinjau).
 final List<OprecPost> kDummyOprecPosts = [
   OprecPost(
     id: 'oprec-aiesec-2026',

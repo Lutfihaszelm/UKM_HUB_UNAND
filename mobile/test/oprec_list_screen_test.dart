@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/data/repositories/fake_oprec_repository.dart';
+import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/home/widgets/home_screen.dart';
@@ -158,5 +160,32 @@ void main() {
 
     expect(find.byType(OprecListScreen), findsOneWidget);
     expect(find.text('Cari open recruitment'), findsOneWidget);
+  });
+
+  // Regresi: di iPhone 16 (393 x 852) nama lengkap di kapsul profil dulu
+  // mendorong kolom judul sampai overflow. Tanpa _ignoreOverflow, jadi
+  // overflow apa pun di header membuat test ini gagal.
+  testWidgets('Header tidak overflow di layar 393 dengan nama panjang',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'auth_username': 'Lutfi Hazel Muhammad Nama Yang Sangat Panjang'});
+    await StorageService.instance.init();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app(FakeOprecRepository(
+      latency: Duration.zero,
+      posts: const [],
+    )));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Pendaftaran Saya'), findsOneWidget);
+    final capsule = tester.getSize(find.ancestor(
+      of: find.textContaining('Lutfi Hazel'),
+      matching: find.byType(Container),
+    ).first);
+    expect(capsule.width, lessThanOrEqualTo(393 * 0.4));
   });
 }
