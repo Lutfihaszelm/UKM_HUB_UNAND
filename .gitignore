@@ -26,5 +26,5 @@ serviceAccountKey*.json
 
 # Dokumen internal tugas besar - jangan dipush
 README(JGN DIPUSH)/
-# Slide praktikum (materi kuliah, bukan bagian proyek)
-docs/Slide_Praktikum_*.pptx
+# Slide kuliah/praktikum (materi kuliah, bukan bagian proyek)
+docs/*.pptx

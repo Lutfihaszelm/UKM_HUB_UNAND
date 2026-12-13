@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/routing/app_routes.dart';
-import 'package:ukm_hub/ui/core/widgets/coming_soon_screen.dart';
 import 'package:ukm_hub/data/repositories/legacy_ukm_repository.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/jelajahi_ukm_screen.dart';
+import 'package:ukm_hub/ui/oprec/widgets/oprec_list_screen.dart';
 import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/campus_post.dart';
@@ -19,7 +19,7 @@ enum ViewStatus { loading, success, error }
 /// - Tab 0 (Home)   : desain beranda baru (header, banner slider, carousel
 ///                    postingan, search bar) + section Open Recruitment (Modul 3).
 /// - Tab 1 (UKM)    : JelajahiUkmScreen (Modul 1).
-/// - Tab 2 (Aktivitas): ComingSoonScreen.
+/// - Tab 2 (Oprec)  : OprecListScreen (Modul 3).
 /// - Tab 3 (Profil) : membuka route AppRoutes.profile.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -168,6 +168,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Home dan Open Recruitment berlatar hijau muda; Jelajahi UKM putih.
+  Color get _tabBackground =>
+      _selectedNavIndex == 1 ? Colors.white : backgroundColor;
+
   void _openProfile() {
     Navigator.pushNamed(context, AppRoutes.profile, arguments: true).then((_) {
       // Refresh nama pada kapsul header setelah kembali dari halaman profil.
@@ -187,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _selectedNavIndex == 0 ? backgroundColor : Colors.white,
+      backgroundColor: _tabBackground,
       body: _buildTabBody(),
       bottomNavigationBar: _buildBottomNavigationBar(),
     );
@@ -198,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return switch (_selectedNavIndex) {
       0 => _buildHomeTab(), // Home feed
       1 => const JelajahiUkmScreen(), // Jelajahi UKM (Modul 1)
-      2 => const ComingSoonScreen(title: 'Aktivitas'),
+      2 => const OprecListScreen(), // Daftar Open Recruitment (Modul 3)
       _ => const SizedBox.shrink(),
     };
   }
@@ -292,8 +296,8 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text(
+            children: [
+              const Text(
                 'Open Recruitment',
                 style: TextStyle(
                   fontSize: 16,
@@ -301,18 +305,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Color(0xFF0F172A),
                 ),
               ),
-              Text(
-                'Lihat semua',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: primaryGreen,
+              // Membuka tab Open Recruitment (Modul 3).
+              GestureDetector(
+                onTap: () => setState(() => _selectedNavIndex = 2),
+                behavior: HitTestBehavior.opaque,
+                child: const Text(
+                  'Lihat semua',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: primaryGreen,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          ...kDummyOprecPosts.map((post) {
+          ...kDummyOprecPosts.where((post) => !post.isClosed).map((post) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: _OprecCard(post: post),
@@ -863,7 +872,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Container(
-      color: _selectedNavIndex == 0 ? backgroundColor : Colors.white,
+      color: _tabBackground,
       child: Stack(
         alignment: Alignment.bottomCenter,
         clipBehavior: Clip.none,

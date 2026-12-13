@@ -41,7 +41,8 @@ final List<OprecPost> kDummyOprecPosts = [
   OprecPost(
     id: 'oprec-neo-telemetri-2026',
     ukmName: 'UKM Neo Telemetri',
-    logoUKM: null,
+    logoUKM: 'assets/images/logoneo.png',
+    posterAsset: 'assets/images/ocneotelemetri.jpeg',
     title: 'Open Recruitment Anggota Baru Neo Telemetri',
     description: 'Neo Telemetri membuka pendaftaran anggota baru divisi '
         'Programming, Multimedia, dan Jaringan. Syarat: mahasiswa aktif '
@@ -67,6 +68,25 @@ final List<OprecPost> kDummyOprecPosts = [
     ],
     terms: [
       'Anggota wajib mengikuti seluruh rangkaian kaderisasi resmi.',
+    ],
+  ),
+  // Sudah ditutup: contoh untuk filter "Sudah ditutup" di tab Open Recruitment.
+  OprecPost(
+    id: 'oprec-mapala-2026',
+    ukmName: 'MAPALA UNAND',
+    logoUKM: 'assets/images/mapalalogo.png',
+    posterAsset: 'assets/images/mapala.jpeg',
+    title: 'Pendidikan Dasar MAPALA UNAND 2026',
+    description: 'MAPALA UNAND membuka pendaftaran anggota baru untuk '
+        'Pendidikan Dasar 2026. Wadah mahasiswa pecinta alam yang ingin '
+        'belajar mendaki, arung jeram, dan konservasi lingkungan.',
+    closeDate: DateTime.now().subtract(const Duration(days: 3)),
+    requirements: [
+      'Mahasiswa aktif Universitas Andalas',
+      'Sehat jasmani dan rohani',
+    ],
+    requiredFiles: [
+      RequiredFile(id: 'mapala-ktm', label: 'KTM', accept: FileAccept.image),
     ],
   ),
 ];

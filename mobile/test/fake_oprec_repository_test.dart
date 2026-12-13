@@ -69,11 +69,17 @@ Matcher _throwsMessage(String message) => throwsA(
 
 void main() {
   group('FakeOprecRepository', () {
-    test('daftar oprec bisa difilter yang masih dibuka', () async {
+    test('daftar oprec bisa difilter yang dibuka atau ditutup', () async {
       final repo = _repo();
       expect(await repo.fetchOprecPosts(), hasLength(2));
-      expect((await repo.fetchOprecPosts(onlyOpen: true)).map((p) => p.id),
+      expect(
+          (await repo.fetchOprecPosts(status: OprecListStatus.open))
+              .map((p) => p.id),
           ['oprec-buka']);
+      expect(
+          (await repo.fetchOprecPosts(status: OprecListStatus.closed))
+              .map((p) => p.id),
+          ['oprec-tutup']);
       expect((await repo.fetchOprecPost('oprec-tutup')).isClosed, isTrue);
       expect(repo.fetchOprecPost('tidak-ada'),
           _throwsMessage('Data tidak ditemukan.'));
@@ -159,6 +165,11 @@ void main() {
       final again = await _submit(repo);
       final mine = await repo.fetchMyRegistrations();
       expect(mine.map((x) => x.id), [again.id, r.id]); // terbaru lebih dulu
+
+      // Ringkasan post ikut terisi, seperti includePost di server.
+      expect(mine.first.post?.title, 'Oprec Buka');
+      expect(mine.first.post?.ukmName, 'UKM Buka');
+      expect(mine.first.post?.closeAt, _openPost.closeDate);
     });
 
     test('edit dan batal ditolak setelah status diproses admin', () async {

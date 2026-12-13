@@ -125,6 +125,25 @@ void main() {
       expect(r.status, RegistrationStatus.dibatalkan);
       expect(r.cancelledAt, DateTime.utc(2026, 11, 6, 1));
       expect(r.history, isEmpty);
+      expect(r.post, isNull);
+    });
+
+    test('memetakan ringkasan post dari GET /registrations', () {
+      final json = _registrationJson()
+        ..['post'] = {
+          'id': 'b1f0c2a4-6d7e-4a3b-9c55-2f1e8d0a7b11',
+          'title': 'Open Recruitment AIESEC 2026',
+          'ukm_name': 'AIESEC in UNAND',
+          'logo_url': 'http://10.0.2.2:3000/uploads/public/images/aiesec.png',
+          'close_at': '2026-12-20T16:59:59Z',
+        };
+      final post = Registration.fromJson(json).post!;
+
+      expect(post.id, 'b1f0c2a4-6d7e-4a3b-9c55-2f1e8d0a7b11');
+      expect(post.title, 'Open Recruitment AIESEC 2026');
+      expect(post.ukmName, 'AIESEC in UNAND');
+      expect(post.logoUrl, endsWith('aiesec.png'));
+      expect(post.closeAt, DateTime.utc(2026, 12, 20, 16, 59, 59));
     });
   });
 
