@@ -10,7 +10,7 @@ Tugas besar Pemrograman Mobile, Kelompok 2. Mahasiswa memakai aplikasi mobile un
 | `backend/` | REST API `/api/v1` untuk mobile dan website admin | Node.js, Express, PostgreSQL |
 | `admin-web/` | Website pengurus UKM (belum dibuat) | React |
 | `docs/` | PRD, kontrak API dan database (`api-contract.md`), detail Modul 3 (`modul3.md`) | |
-| `design/` | Desain UI | |
+| `design/` | Desain UI (tidak disimpan di repo; dibagikan lewat jalur tim) | |
 
 Ketiga proyek hanya berkomunikasi lewat API yang dijelaskan di `docs/api-contract.md`. Bila kontrak berubah, perbarui dokumen dan semua sisi yang terdampak dalam satu pull request.
 

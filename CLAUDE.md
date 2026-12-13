@@ -6,7 +6,7 @@ Tugas besar mata kuliah Pemrograman Mobile (Kelompok 2). Mahasiswa memakai aplik
 - `mobile/`: aplikasi Flutter. **Semua perintah `flutter` dijalankan dari folder ini.** Path `lib/...` di dokumen ini berarti `mobile/lib/...`.
 - `backend/`: REST API Express + PostgreSQL (dibuat partner), melayani mobile dan website admin.
 - `admin-web/`: website pengurus UKM, React, dibuat Lutfi. Sengaja sederhana karena tidak masuk penilaian. Belum dibuat.
-- `docs/`: PRD, `api-contract.md`, `modul3.md`, slide praktikum. `design/`: desain UI (png).
+- `docs/`: PRD, `api-contract.md`, `modul3.md`, slide praktikum. `design/`: desain UI (png), hanya di laptop masing-masing; diabaikan `.gitignore` root dan tidak di-commit.
 - Ketiga proyek hanya berkomunikasi lewat API. Perubahan kontrak: perbarui `docs/` dan semua sisi terdampak dalam satu PR.
 
 Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi. Modul 1 (Direktori dan Feed) dan Modul 2 (Interaksi Sosial) milik anggota lain: jangan diubah kecuali benar-benar perlu dan bilang dulu.

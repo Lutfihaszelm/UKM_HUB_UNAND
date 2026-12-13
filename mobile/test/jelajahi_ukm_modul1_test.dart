@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/feed_provider.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/follow_provider.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/notification_provider.dart';
@@ -329,10 +330,22 @@ void main() {
       expect(find.text('neotelemetri@unand.ac.id'), findsOneWidget);
       expect(find.text('https://neotelemetri.com'), findsOneWidget);
 
+      // Sudah diikuti: tombol abu-abu pudar dengan teks abu tua.
+      Material buttonOf(String label) => tester.widget<Material>(
+        find.ancestor(of: find.text(label), matching: find.byType(Material)).first,
+      );
+      Color? textColorOf(String label) =>
+          tester.widget<Text>(find.text(label)).style?.color;
+      expect(buttonOf('Following').color, AppColors.borderSubtle);
+      expect(textColorOf('Following'), AppColors.textSecondary);
+
       await tester.tap(find.text('Following'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Follow'), findsOneWidget);
+      // Belum diikuti: kembali hitam dengan teks putih.
+      expect(buttonOf('Follow').color, const Color(0xFF111111));
+      expect(textColorOf('Follow'), Colors.white);
     });
 
     testWidgets('detail UKM menampilkan Deskripsi dan tab Postingan', (
