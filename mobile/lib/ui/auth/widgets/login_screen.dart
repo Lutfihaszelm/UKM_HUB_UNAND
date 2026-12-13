@@ -2,18 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/routing/app_routes.dart';
-import 'package:ukm_hub/ui/core/widgets/coming_soon_screen.dart';
-import 'package:ukm_hub/ui/core/themes/app_colors.dart';
-import 'package:ukm_hub/ui/core/themes/app_spacing.dart';
-import 'package:ukm_hub/ui/core/themes/app_text_styles.dart';
 import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
-import 'package:ukm_hub/ui/auth/widgets/app_logo_badge.dart';
-import 'package:ukm_hub/ui/auth/widgets/auth_text_field.dart';
-import 'package:ukm_hub/ui/auth/widgets/circular_checkbox.dart';
-import 'package:ukm_hub/ui/auth/widgets/gradient_button.dart';
-import 'package:ukm_hub/ui/auth/widgets/sso_button.dart';
+import 'package:ukm_hub/ui/auth/widgets/auth_layout.dart';
+import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
+/// Halaman Login MyPKM (desain: lengkung hijau, foto gedung PKM, kartu form).
+/// View dari [AuthController]; masuk lewat `POST /auth/login` dengan email
+/// atau NIM.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -34,6 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    FocusScope.of(context).unfocus();
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) return;
 
@@ -46,281 +43,124 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _openPlaceholder(String title) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ComingSoonScreen(title: title)),
-    );
+  void _openRegister() {
+    ref.read(authControllerProvider.notifier).clearError();
+    Navigator.of(context).pushNamed(AppRoutes.register);
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final controller = ref.read(authControllerProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SizedBox.expand(
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const SizedBox(height: AppSpacing.xl),
-                          const AppLogoBadge(size: 68),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            'Login MyPKM',
-                            style: AppTextStyles.h1.copyWith(
-                              color: const Color(0xFF0F172A),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 24,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            ' Ayo Kenali PKM di Universitas Andalas',
-                            style: AppTextStyles.bodyRegular.copyWith(
-                              color: const Color(0xFF64748B),
-                              fontSize: 13,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-
-                    // Card Form Putih dengan Border Halus & Soft Shadow
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
+    return AuthLayout(
+      footer: const AuthCredit(),
+      children: [
+        const AuthHeader(
+          title: 'Login MyPKM',
+          subtitle: 'Ayo kenali PKM yang ada di UNAND',
+        ),
+        AuthCard(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AuthField(
+                    label: 'Email/NIM',
+                    controller: _emailOrNimController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.username],
+                    validator: Validators.emailOrNim,
+                  ),
+                  const SizedBox(height: 16),
+                  AuthField(
+                    label: 'Kata Sandi',
+                    controller: _passwordController,
+                    obscureText: authState.obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    validator: Validators.password,
+                    onSubmitted: (_) => _handleSubmit(),
+                    suffix: IconButton(
+                      tooltip: authState.obscurePassword
+                          ? 'Tampilkan kata sandi'
+                          : 'Sembunyikan kata sandi',
+                      icon: Icon(
+                        authState.obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 20,
+                        color: AppColors.iconMuted,
                       ),
-                      child: Form(
-                        key: _formKey,
-                        autovalidateMode: AutovalidateMode.onUserInteraction,
-                        child: Column(
-                          children: [
-                            AuthTextField(
-                              label: 'Email Mahasiswa',
-                              hintText: 'Masukkan Email atau NIM (10 digit)',
-                              leadingIcon: Icons.mail_outline_rounded,
-                              controller: _emailOrNimController,
-                              keyboardType: TextInputType.text,
-                              textInputAction: TextInputAction.next,
-                              validator: Validators.emailOrNim,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            AuthTextField(
-                              label: 'Kata Sandi Portal',
-                              hintText: '••••••••••••',
-                              leadingIcon: Icons.lock_outline_rounded,
-                              controller: _passwordController,
-                              obscureText: authState.obscurePassword,
-                              textInputAction: TextInputAction.done,
-                              trailing: IconButton(
-                                icon: Icon(
-                                  authState.obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                  size: 20,
-                                  color: const Color(0xFF64748B),
-                                ),
-                                onPressed: () => ref
-                                    .read(authControllerProvider.notifier)
-                                    .toggleObscurePassword(),
-                              ),
-                              validator: Validators.password,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            Row(
-                              children: [
-                                CircularCheckbox(
-                                  value: authState.rememberMe,
-                                  onChanged: (_) => ref
-                                      .read(authControllerProvider.notifier)
-                                      .toggleRememberMe(),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  'Ingat saya',
-                                  style: AppTextStyles.bodyRegular.copyWith(
-                                    color: const Color(0xFF334155),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const Spacer(),
-                                GestureDetector(
-                                  onTap: () => _openPlaceholder('Lupa Sandi'),
-                                  child: Text(
-                                    'Lupa Sandi?',
-                                    style: AppTextStyles.link.copyWith(
-                                      color: const Color(0xFF2C6E49),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (authState.errorMessage != null) ...[
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                authState.errorMessage!,
-                                style: AppTextStyles.bodyRegular.copyWith(
-                                  color: AppColors.error,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: AppSpacing.lg),
-                            GradientButton(
-                              label: 'Masuk Sekarang',
-                              trailingIcon: Icons.arrow_forward_rounded,
-                              isLoading: authState.isSubmitting,
-                              onPressed: _handleSubmit,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Divider(color: Color(0xFFE2E8F0)),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                                  child: Text(
-                                    'ATAU MASUK RESMI VIA',
-                                    style: AppTextStyles.caption.copyWith(
-                                      color: const Color(0xFF94A3B8),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                const Expanded(
-                                  child: Divider(color: Color(0xFFE2E8F0)),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            SsoButton(
-                              label: 'SSO Universitas Andalas',
-                              onPressed: () => _openPlaceholder('SSO Universitas Andalas'),
-                            ),
-                          ],
-                        ),
-                      ),
+                      onPressed: controller.toggleObscurePassword,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                  ),
+                  const SizedBox(height: 14),
+                  InkWell(
+                    onTap: controller.toggleRememberMe,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Mahasiswa baru belum punya akun? ',
-                          style: AppTextStyles.bodyRegular.copyWith(
-                            color: const Color(0xFF64748B),
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: Checkbox(
+                            value: authState.rememberMe,
+                            onChanged: (_) => controller.toggleRememberMe(),
+                            activeColor: AppColors.brandGreen,
+                            side: const BorderSide(
+                              color: AppColors.borderInput,
+                              width: 1.5,
+                            ),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
                           ),
                         ),
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).pushNamed(AppRoutes.register),
-                          child: Text(
-                            'Aktivasi Akun',
-                            style: AppTextStyles.link.copyWith(
-                              color: const Color(0xFF2C6E49),
-                              fontWeight: FontWeight.w700,
-                            ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Ingat saya',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                  ),
+                  if (authState.errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      authState.errorMessage!,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.error,
+                      ),
+                    ),
                   ],
-                ),
+                  const SizedBox(height: 22),
+                  AuthPrimaryButton(
+                    label: 'Masuk Sekarang',
+                    isLoading: authState.isSubmitting,
+                    onPressed: _handleSubmit,
+                  ),
+                ],
               ),
             ),
           ),
         ),
-        _AuthFooter(onTap: _openPlaceholder),
+        const SizedBox(height: 20),
+        AuthSwitchLink(
+          text: 'Belum punya akun? ',
+          linkText: 'Aktivasi Akun',
+          onTap: _openRegister,
+        ),
       ],
-    ),
-  ),
-),
-);
-}
-}
-
-class _AuthFooter extends StatelessWidget {
-  const _AuthFooter({required this.onTap});
-
-  final ValueChanged<String> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _FooterLink(
-            icon: Icons.headset_mic_outlined,
-            label: 'Helpdesk IT Kampus',
-            onTap: () => onTap('Helpdesk IT Kampus'),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Text('•', style: AppTextStyles.caption.copyWith(color: const Color(0xFFCBD5E1))),
-          const SizedBox(width: AppSpacing.md),
-          _FooterLink(
-            icon: Icons.shield_outlined,
-            label: 'Privasi Data',
-            onTap: () => onTap('Privasi Data'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FooterLink extends StatelessWidget {
-  const _FooterLink({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: const Color(0xFF64748B)),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              color: const Color(0xFF64748B),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
