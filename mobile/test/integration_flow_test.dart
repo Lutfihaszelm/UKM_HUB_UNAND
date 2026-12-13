@@ -76,6 +76,9 @@ void main() {
     await tester.tap(find.text('DAFTAR SEKARANG'));
     await tester.pumpAndSettle();
     expect(find.text('Formulir Pendaftaran'), findsOneWidget);
+
+    // Detail oprec memeriksa pendaftaran user lewat Fake (latensi 2 detik).
+    await tester.pump(const Duration(seconds: 3));
   });
 
   group('Validators form oprec', () {
