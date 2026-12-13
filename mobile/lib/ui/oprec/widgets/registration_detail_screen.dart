@@ -9,6 +9,7 @@ import 'package:ukm_hub/ui/core/widgets/app_card.dart';
 import 'package:ukm_hub/ui/core/widgets/state_views.dart';
 import 'package:ukm_hub/ui/core/widgets/ukm_logo.dart';
 import 'package:ukm_hub/ui/oprec/view_models/oprec_list_view_model.dart';
+import 'package:ukm_hub/ui/oprec/widgets/oprec_offline_banner.dart';
 import 'package:ukm_hub/ui/oprec/view_models/registration_view_models.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/registration_status_chip.dart';
@@ -139,6 +140,7 @@ class _RegistrationDetailScreenState
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
+              const OprecOfflineBanner(margin: EdgeInsets.only(bottom: 16)),
               _SummaryCard(registration: r),
               const SizedBox(height: 16),
               _Section(
