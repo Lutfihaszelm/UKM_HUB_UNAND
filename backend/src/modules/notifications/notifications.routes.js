@@ -183,6 +183,43 @@ router.post(
   })
 );
 
+/**
+ * 30. POST /api/v1/devices
+ * Daftarkan FID perangkat. FID yang pindah akun ikut dipindahkan.
+ */
+router.post(
+  '/devices',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const fid = typeof req.body?.fid === 'string' ? req.body.fid.trim() : '';
+    if (!fid || fid.length > 200) {
+      throw Errors.validation({ fid: 'fid wajib diisi (maksimal 200 karakter)' });
+    }
+    await db.query(
+      `INSERT INTO device_tokens (user_id, fid) VALUES ($1, $2)
+       ON CONFLICT (fid) DO UPDATE SET user_id = $1, updated_at = now()`,
+      [req.user.id, fid]
+    );
+    return sendData(res, { registered: true });
+  })
+);
+
+/**
+ * 31. DELETE /api/v1/devices/:fid
+ * Hapus FID milik sendiri (dipanggil saat logout).
+ */
+router.delete(
+  '/devices/:fid',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await db.query('DELETE FROM device_tokens WHERE fid = $1 AND user_id = $2', [
+      req.params.fid,
+      req.user.id,
+    ]);
+    return res.status(204).end();
+  })
+);
+
 module.exports = {
   notificationsRouter: router,
   formatNotificationRow,

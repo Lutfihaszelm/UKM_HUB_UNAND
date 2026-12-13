@@ -198,7 +198,8 @@ CREATE TABLE notifications (
   ref_id     uuid,
   post_id    uuid REFERENCES posts(id) ON DELETE CASCADE,
   is_read    boolean NOT NULL DEFAULT false,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  pushed_at  timestamptz
 );
 CREATE INDEX ix_notifications_user ON notifications (user_id, created_at DESC);
 CREATE INDEX ix_notifications_unread ON notifications (user_id) WHERE is_read = false;

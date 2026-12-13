@@ -1,6 +1,6 @@
 # Backend REST API — UKM Hub Unand
 
-Server REST API untuk aplikasi mobile **UKM Hub Unand** (Modul 1, 2, 3) dan **Website Admin UKM**, dibangun menggunakan **Node.js + Express + PostgreSQL (`pg` SQL murni)** tanpa Firebase sesuai spesifikasi di `../docs/api-contract.md` dan `../docs/modul3.md`.
+Server REST API untuk aplikasi mobile **UKM Hub Unand** (Modul 1, 2, 3) dan **Website Admin UKM**, dibangun menggunakan **Node.js + Express + PostgreSQL (`pg` SQL murni)** tanpa Firebase untuk penyimpanan data (FCM hanya untuk notifikasi), sesuai spesifikasi di `../docs/api-contract.md` dan `../docs/modul3.md`.
 
 ## Persiapan Cepat (Sekali Jalan)
 

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Backend REST API UKM Hub Unand (Express.js + PostgreSQL)",
   "main": "src/server.js",
+  "engines": { "node": ">=22" },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
@@ -16,6 +17,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^4.21.2",
+    "firebase-admin": "^14.6.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
     "pg": "^8.14.1"
