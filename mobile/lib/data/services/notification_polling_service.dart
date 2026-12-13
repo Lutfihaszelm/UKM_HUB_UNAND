@@ -303,6 +303,12 @@ class NotificationPollingService {
         );
       }
 
+      final refId = decoded['ref_id']?.toString().trim() ?? '';
+      if (decoded['type'] == 'registration_status' && refId.isNotEmpty) {
+        nav.pushNamed(AppRoutes.registrationDetail, arguments: refId);
+        return;
+      }
+
       if (postId != null && postId.isNotEmpty) {
         final post = await RemotePostRepository(client).fetchPostById(postId);
         nav.pushNamed(AppRoutes.ukmPostDetail, arguments: post);

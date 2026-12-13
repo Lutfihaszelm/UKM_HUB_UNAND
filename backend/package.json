@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Backend REST API UKM Hub Unand (Express.js + PostgreSQL)",
   "main": "src/server.js",
+  "engines": { "node": ">=22" },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",

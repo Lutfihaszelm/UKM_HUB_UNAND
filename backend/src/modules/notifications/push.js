@@ -57,14 +57,15 @@ async function pushPending(messaging) {
 
 /** Jalankan pengirim berkala. Tanpa FIREBASE_SERVICE_ACCOUNT, push dimatikan. */
 function startPushSender(intervalMs = 5000) {
-  const file = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!file) {
+  // Isi berkas JSON (hosting) atau path ke berkasnya (lokal).
+  const key = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+  if (!key) {
     console.log('[FCM] FIREBASE_SERVICE_ACCOUNT kosong: push notifikasi dimatikan.');
     return;
   }
   const { initializeApp, cert } = require('firebase-admin/app');
   const { getMessaging } = require('firebase-admin/messaging');
-  initializeApp({ credential: cert(require('path').resolve(file)) });
+  initializeApp({ credential: cert(key.startsWith('{') ? JSON.parse(key) : require('path').resolve(key)) });
   const messaging = getMessaging();
 
   let busy = false;

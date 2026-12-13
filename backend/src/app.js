@@ -20,6 +20,9 @@ const { adminRouter } = require('./modules/admin/admin.routes');
 
 const app = express();
 
+// Di belakang proxy hosting: URL berkas harus ikut https.
+app.set('trust proxy', 1);
+
 // Middleware dasar
 app.use(cors());
 // Body JSON terbesar hanya teks (komentar maks 1000 karakter, form admin);
