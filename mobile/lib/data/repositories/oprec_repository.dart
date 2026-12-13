@@ -8,6 +8,14 @@ class RegistrationException implements Exception {
   const RegistrationException(this.message);
 }
 
+/// Gagal karena HP tidak bisa terhubung ke server (bukan ditolak server).
+/// Hanya error jenis ini yang membuat `CachedOprecRepository` beralih ke data
+/// tersimpan di SQLite. Turunan [RegistrationException], jadi layar yang
+/// menampilkan pesannya tidak perlu diubah.
+class OprecNetworkException extends RegistrationException {
+  const OprecNetworkException(super.message);
+}
+
 /// Filter daftar oprec, sama dengan query `status` di GET /oprec.
 enum OprecListStatus {
   /// Sudah dibuka dan belum lewat `close_at`.

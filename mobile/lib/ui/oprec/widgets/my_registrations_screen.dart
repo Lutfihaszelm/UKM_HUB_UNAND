@@ -7,6 +7,7 @@ import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/widgets/state_views.dart';
 import 'package:ukm_hub/ui/core/widgets/ukm_logo.dart';
 import 'package:ukm_hub/ui/oprec/view_models/oprec_list_view_model.dart';
+import 'package:ukm_hub/ui/oprec/widgets/oprec_offline_banner.dart';
 import 'package:ukm_hub/ui/oprec/view_models/registration_view_models.dart';
 import 'package:ukm_hub/ui/oprec/widgets/registration_status_chip.dart';
 import 'package:ukm_hub/utils/formatters.dart';
@@ -50,14 +51,26 @@ class MyRegistrationsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) => RegistrationCard(
-                    registration: items[index],
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.registrationDetail,
-                      arguments: items[index].id,
-                    ),
-                  ),
+                  itemBuilder: (context, index) {
+                    final card = RegistrationCard(
+                      registration: items[index],
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.registrationDetail,
+                        arguments: items[index].id,
+                      ),
+                    );
+                    if (index > 0) return card;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const OprecOfflineBanner(
+                          margin: EdgeInsets.only(bottom: 12),
+                        ),
+                        card,
+                      ],
+                    );
+                  },
                 ),
         ),
       ),

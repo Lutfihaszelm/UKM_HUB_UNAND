@@ -126,6 +126,9 @@ class RemoteOprecRepository implements OprecRepository {
     try {
       return await action();
     } on ApiException catch (error) {
+      if (error.code == 'NETWORK_ERROR') {
+        throw OprecNetworkException(error.message);
+      }
       throw RegistrationException(
         error.fields.isEmpty ? error.message : error.fields.values.first,
       );

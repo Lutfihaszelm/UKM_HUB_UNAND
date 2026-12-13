@@ -17,10 +17,12 @@ Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi.
 - Keduanya hasil ekspor dari dokumen di claude.ai. Bila kode perlu menyimpang dari kontrak, tanyakan dulu ke Lutfi; jangan ubah isi `docs/` sendiri.
 
 ## Stack
-- Flutter, `flutter_riverpod`, `google_fonts`, `share_plus`, `file_picker`, `image_picker`, `shared_preferences`.
+- Flutter, `flutter_riverpod`, `google_fonts`, `share_plus`, `file_picker`, `image_picker`, `shared_preferences`, `sqflite` + `path_provider` + `path` (cache offline Modul 3). Dev: `sqflite_common_ffi` untuk menguji SQLite di laptop.
 - Backend (dibuat partner) ada di `backend/`: Express + PostgreSQL, REST di `/api/v1`, JWT Bearer. Cara menjalankan ada di `backend/README.md`. Seluruh 8 endpoint oprec sudah ada di `backend/src/modules/oprec/oprec.routes.js`.
 - Klien HTTP: `dio` lewat `lib/data/services/api_client.dart` (`getJson/postJson/putJson/patchJson/deleteJson`, header Bearer, penanganan 401). Unggah berkas cukup mengirim `FormData` sebagai `data`; Dio mengganti `Content-Type` menjadi multipart sendiri. Base URL di `lib/config/api_config.dart` (`--dart-define=API_BASE_URL=...`).
-- Semua modul memakai repository `Remote*`. Modul 3: `RemoteOprecRepository` (dibuat Aldo 13 Des 2026, diuji di `test/remote_oprec_repository_test.dart`). `FakeOprecRepository` hanya untuk test, lewat `oprecRepositoryProvider.overrideWithValue`.
+- Semua modul memakai repository `Remote*`. Modul 3: `oprecRepositoryProvider` = `CachedOprecRepository` yang membungkus `RemoteOprecRepository` (dibuat Aldo, diuji di `test/remote_oprec_repository_test.dart`). `FakeOprecRepository` hanya untuk test, lewat `oprecRepositoryProvider.overrideWithValue`.
+- Cache offline SQLite Modul 3 (13 Des 2026, pola slide `docs/Flutter_SQLite_Architecture.pptx`): `OprecDatabase` (`lib/data/services/oprec_database.dart`, singleton "DbHelper", tabel `oprec_posts` dan `registrations`, berkas `ukm_hub_cache.db` via `path_provider`), model `toMap()`/`fromMap()` di `OprecPost` dan `Registration`. Baca: server dulu lalu simpan; hanya bila `OprecNetworkException` (gagal tersambung, bukan ditolak server) data diambil dari SQLite dan `oprecOfflineProvider` berisi waktu simpan, sehingga `OprecOfflineBanner` tampil. Tulis (daftar, ubah, batal) wajib lewat server. Pendaftaran disimpan per `owner_id` (id user login). Menambah plugin native butuh `flutter run` ulang, bukan hot restart.
+- Test widget yang menyentuh SQLite asli menggantung (koneksi isolate di jam palsu widget test); uji SQLite di unit test dengan `sqflite_common_ffi`, dan di test layar pakai repository tiruan.
 - Konfigurasi Firebase tidak ada di git: `firebase_options.dart` ditaruh di `mobile/lib/`, `google-services.json` di `mobile/android/app/` (keduanya diabaikan `mobile/.gitignore`). Jangan simpan di `docs/` atau folder lain yang tidak diabaikan. Tanpa `firebase_options.dart`, `flutter analyze` melaporkan 2 error di `main.dart`.
 - Foto profil (13 Des 2026): kolom `users.avatar_url`, endpoint `PUT /me/avatar` (multipart field `avatar`, JPG/PNG/WebP, maks 2 MB) dan `DELETE /me/avatar` (nomor 3a dan 3b di kontrak). Mobile: `User.avatarUrl`, `AuthRepository.uploadAvatar/deleteAvatar`, `ProfilePhotoViewModel` (`lib/ui/profile/view_models/`), dan `ProfileAvatar` yang membaca `currentUserProvider`. Foto tidak lagi disimpan sebagai path lokal di SharedPreferences.
 - Migrasi database yang sudah berisi data (mis. Railway): tambahkan berkas SQL idempoten (`ALTER TABLE ... IF NOT EXISTS`) di `backend/src/db/`, daftarkan di `INCREMENTAL_FILES` (`backend/src/db/incremental.js`; lihat `fcm.sql`, `avatar.sql`), dan ubah juga `schema.sql`. Migrasi ini dijalankan otomatis saat server start (`server.js`) dan oleh `npm run db:migrate`. Jangan `db:reset` di server.
@@ -32,8 +34,8 @@ Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi.
 Proyek dirombak (9 Des 2026) menjadi lapisan `ui` / `domain` / `data` / `config`, bukan lagi per fitur. Polanya **MVVM** (diminta dosen): View = widget di `ui/<fitur>/widgets/`, ViewModel = Riverpod `Notifier`/`AsyncNotifier` di `ui/<fitur>/view_models/`, Model = `domain/models/` + repository di `data/`. View hanya menampilkan state dan memanggil method ViewModel; ViewModel yang memanggil repository. Auth, Modul 1, dan layar Modul 3 baru sudah begini; `oprec_detail_screen.dart` dan `oprec_form_screen.dart` masih memanggil repository langsung dari `State` (belum dipindah).
 - `lib/config/`: `api_config.dart`, `*_providers.dart` (provider Riverpod). **`oprec_providers.dart` memuat `oprecRepositoryProvider` dan data dummy oprec.**
 - `lib/domain/models/`: model bersama. Modul 3: `oprec_post.dart`, `registration.dart`.
-- `lib/data/repositories/`: antarmuka dan implementasi. Modul 3: `oprec_repository.dart` (antarmuka), `remote_oprec_repository.dart` (server), `fake_oprec_repository.dart` (test).
-- `lib/data/services/`: `api_client.dart`, `notification_polling_service.dart`, `storage_service.dart`.
+- `lib/data/repositories/`: antarmuka dan implementasi. Modul 3: `oprec_repository.dart` (antarmuka, `RegistrationException`, `OprecNetworkException`), `cached_oprec_repository.dart` (cache SQLite), `remote_oprec_repository.dart` (server), `fake_oprec_repository.dart` (test).
+- `lib/data/services/`: `api_client.dart`, `notification_polling_service.dart`, `storage_service.dart`, `oprec_database.dart` (SQLite).
 - `lib/ui/oprec/widgets/`: **layar Modul 3**: `oprec_list_screen.dart` (tab ke-3 Home, tombol "Pendaftaran Saya" di header), `oprec_detail_screen.dart`, `oprec_form_screen.dart` (daftar baru, atau mode ubah dengan `initial`), `my_registrations_screen.dart`, `registration_detail_screen.dart` (garis waktu, ubah, batal), `registration_status_chip.dart`.
 - `lib/ui/oprec/view_models/`: `oprec_list_view_model.dart`, `registration_view_models.dart` (Pendaftaran Saya dan detail per id). Rute `AppRoutes.registrationDetail` menerima **id pendaftaran (String)**, supaya notifikasi FCM cukup membawa `registration_id`.
 - `lib/ui/auth/`, `lib/ui/jelajahi_ukm/`, `lib/ui/home/`, `lib/ui/post_detail/`, `lib/ui/profile/`: modul lain.
@@ -60,7 +62,7 @@ Proyek dirombak (9 Des 2026) menjadi lapisan `ui` / `domain` / `data` / `config`
 cd mobile
 flutter pub get
 flutter analyze      # harus bersih (No issues found)
-flutter test         # saat ini 100 test, semuanya lulus
+flutter test         # saat ini 123 test; 7 test Modul 1 gagal sejak commit Farrel 3d46d55 (data dummy 21 UKM, test mengharapkan 20)
 flutter run
 ```
 Setelah mengubah kode: jalankan `flutter analyze` dan `flutter test`. Tambahkan test untuk model baru (pemetaan JSON, enum status) dan untuk layar yang ditambah.

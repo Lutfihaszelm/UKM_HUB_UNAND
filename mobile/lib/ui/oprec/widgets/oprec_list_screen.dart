@@ -11,6 +11,7 @@ import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
 import 'package:ukm_hub/ui/core/widgets/state_views.dart';
 import 'package:ukm_hub/ui/core/widgets/ukm_logo.dart';
 import 'package:ukm_hub/ui/oprec/view_models/oprec_list_view_model.dart';
+import 'package:ukm_hub/ui/oprec/widgets/oprec_offline_banner.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
 /// Tab ke-3 Home: daftar Open Recruitment (Modul 3). View dari
@@ -133,6 +134,9 @@ class _OprecListScreenState extends ConsumerState<OprecListScreen> {
                     onFilterTap: () => _pickFilter(ui.filter),
                   ),
                   const SizedBox(height: 24),
+                  const OprecOfflineBanner(
+                    margin: EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  ),
                   ..._buildBody(ui, posts),
                 ],
               ),
