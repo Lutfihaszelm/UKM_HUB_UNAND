@@ -12,7 +12,7 @@ Tugas besar mata kuliah Pemrograman Mobile (Kelompok 2). Mahasiswa memakai aplik
 Pekerjaan di repo ini difokuskan ke **Modul 3 (Open Recruitment)**, milik Lutfi. Modul 1 (Direktori dan Feed) dan Modul 2 (Interaksi Sosial) milik anggota lain: jangan diubah kecuali benar-benar perlu dan bilang dulu.
 
 ## Dokumen acuan
-- `docs/api-contract.md`: ERD, DDL PostgreSQL, dan seluruh endpoint (29 mobile + 15 admin). **Acuan utama.**
+- `docs/api-contract.md`: ERD, DDL PostgreSQL, dan seluruh endpoint (34 mobile + 15 admin; tambahan di luar nomor asli: 3a, 3b, 3c untuk foto dan nama profil, 30, 31 untuk perangkat FCM). **Acuan utama.**
 - `docs/modul3.md`: detail Modul 3 (kolom, aturan bisnis, contoh request/response, antarmuka repository, tahapan kerja). Bila isinya bentrok dengan `api-contract.md`, pakai `api-contract.md`.
 - Keduanya hasil ekspor dari dokumen di claude.ai. Bila kode perlu menyimpang dari kontrak, tanyakan dulu ke Lutfi; jangan ubah isi `docs/` sendiri.
 
