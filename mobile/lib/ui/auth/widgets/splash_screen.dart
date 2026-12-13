@@ -100,31 +100,26 @@ class _SplashScreenState extends State<SplashScreen>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceBadge,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(color: const Color(0xFFC8E6C9)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset(
-                        'assets/images/logounand.png',
-                        width: 18,
-                        height: 18,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.school_rounded,
-                          size: 14,
-                          color: AppColors.primaryGreenDark,
-                        ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/images/logounand.png',
+                      width: 20,
+                      height: 20,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.school_rounded,
+                        size: 16,
+                        color: Colors.black,
                       ),
-                      const SizedBox(width: 6),
-                      Text('Universitas Andalas', style: AppTextStyles.badge),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Universitas Andalas',
+                      style: AppTextStyles.badge.copyWith(color: Colors.black),
+                    ),
+                  ],
                 ),
                 const Spacer(flex: 4),
                 AnimatedBuilder(
