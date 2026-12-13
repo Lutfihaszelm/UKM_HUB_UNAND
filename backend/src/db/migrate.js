@@ -42,6 +42,7 @@ async function runMigration() {
   });
 
   await client.connect();
+  const fcmSql = fs.readFileSync(path.resolve(__dirname, 'fcm.sql'), 'utf8');
   try {
     if (isReset) {
       console.log('[Migrate] Mereset skema public...');
@@ -51,6 +52,7 @@ async function runMigration() {
         "SELECT to_regclass('public.users') AS users_table"
       );
       if (existing.rows[0].users_table) {
+        await client.query(fcmSql);
         console.log(
           '[Migrate] Tabel sudah tersedia. Gunakan "npm run db:reset" jika ingin membangun ulang dari nol.'
         );
@@ -63,6 +65,7 @@ async function runMigration() {
 
     await client.query('BEGIN');
     await client.query(sql);
+    await client.query(fcmSql);
     await client.query('COMMIT');
 
     const tables = await client.query(
