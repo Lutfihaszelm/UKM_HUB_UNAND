@@ -18,10 +18,16 @@ import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
 /// - Fitur fungsional: Ganti foto, Edit Profil lengkap (Nama, Tanggal/Tempat Lahir, Alamat, Bio).
 class ProfileScreen extends StatefulWidget {
   final bool isCurrentUser;
+  final bool showBottomNav;
+  final bool showBackButton;
+  final VoidCallback? onBackTap;
 
   const ProfileScreen({
     super.key,
     this.isCurrentUser = true,
+    this.showBottomNav = true,
+    this.showBackButton = true,
+    this.onBackTap,
   });
 
   @override
@@ -302,20 +308,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.white,
-      // ─── AppBar Transparan dengan Tombol Kembali Hitam Tebal ───
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: Colors.black,
-            size: 28,
-          ),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-      ),
+      // ─── AppBar Transparan dengan Tombol Kembali di Kiri Atas ───
+      appBar: widget.showBackButton
+          ? AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leadingWidth: 56,
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 12, top: 6, bottom: 6),
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.82),
+                  shape: const CircleBorder(),
+                  elevation: 2,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      if (widget.onBackTap != null) {
+                        widget.onBackTap!();
+                      } else {
+                        Navigator.maybePop(context);
+                      }
+                    },
+                    child: const Center(
+                      child: Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.black,
+                        size: 23,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
       // ─── Body: Stack (Foto Wajah + Green Sheet + Floating Glass Card) ───
       body: Stack(
         children: [
@@ -388,7 +414,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       // ─── Bottom Navigation Bar dengan Indikator Aktif pada Profil ───
-      bottomNavigationBar: _ProfileBottomNavBar(context: context),
+      bottomNavigationBar: widget.showBottomNav
+          ? _ProfileBottomNavBar(context: context)
+          : null,
     );
   }
 
@@ -399,7 +427,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.fromLTRB(
@@ -1159,6 +1187,7 @@ class _ProfileBottomNavBar extends StatelessWidget {
                       context,
                       AppRoutes.home,
                       (route) => false,
+                      arguments: 0,
                     );
                   },
                 ),
@@ -1167,14 +1196,28 @@ class _ProfileBottomNavBar extends StatelessWidget {
                 _buildNavItem(
                   icon: Icons.apartment_outlined,
                   isActive: false,
-                  onTap: () {},
+                  onTap: () {
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      AppRoutes.home,
+                      (route) => false,
+                      arguments: 1,
+                    );
+                  },
                 ),
 
                 // 3. Aktivitas
                 _buildNavItem(
                   icon: Icons.assignment_outlined,
                   isActive: false,
-                  onTap: () {},
+                  onTap: () {
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      AppRoutes.home,
+                      (route) => false,
+                      arguments: 2,
+                    );
+                  },
                 ),
 
                 // 4. Profil (Aktif dengan Garis Pill)

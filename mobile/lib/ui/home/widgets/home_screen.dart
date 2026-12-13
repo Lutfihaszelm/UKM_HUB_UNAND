@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/routing/app_routes.dart';
+import 'package:ukm_hub/config/modul1_providers.dart';
 import 'package:ukm_hub/data/repositories/legacy_ukm_repository.dart';
+import 'package:ukm_hub/data/repositories/post_repository.dart';
+import 'package:ukm_hub/domain/models/post.dart';
+import 'package:ukm_hub/domain/models/ukm.dart' as modul1;
+import 'package:ukm_hub/ui/core/widgets/app_image.dart';
+import 'package:ukm_hub/ui/jelajahi_ukm/view_models/jelajahi_ukm_provider.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/jelajahi_ukm_screen.dart';
+import 'package:ukm_hub/ui/jelajahi_ukm/widgets/post_card.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_list_screen.dart';
 import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
-import 'package:ukm_hub/domain/models/campus_post.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
 import 'package:ukm_hub/ui/core/widgets/state_views.dart';
 import 'package:ukm_hub/ui/core/widgets/ukm_logo.dart';
+import 'package:ukm_hub/ui/post_detail/widgets/post_share_sheet.dart';
+import 'package:ukm_hub/ui/profile/widgets/profile_screen.dart';
 
 enum ViewStatus { loading, success, error }
 
@@ -22,14 +30,16 @@ enum ViewStatus { loading, success, error }
 /// - Tab 1 (UKM)    : JelajahiUkmScreen (Modul 1).
 /// - Tab 2 (Oprec)  : OprecListScreen (Modul 3).
 /// - Tab 3 (Profil) : membuka route AppRoutes.profile.
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends ConsumerStatefulWidget {
+  final int initialTabIndex;
+
+  const HomeScreen({super.key, this.initialTabIndex = 0});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Warna Utama & Tema
   static const Color primaryGreen = Color(0xFF2C6E49);
   static const Color backgroundColor = Color(0xFFEBF1EC);
@@ -43,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Indeks aktif Bottom Navigation Bar
   int _selectedNavIndex = 0;
+  int _previousNavIndex = 0;
 
   // Banner Carousel State
   late final PageController _bannerController;
@@ -57,89 +68,45 @@ class _HomeScreenState extends State<HomeScreen> {
     _BannerItem(
       imageAsset: 'assets/images/bemkm.jpg',
       badgeText: 'BEM KM UNAND',
-      logoAsset: 'assets/images/logounand.jpg',
+      logoAsset: 'assets/images/bemkm.png',
+      ukmKeyword: 'BEM KM',
     ),
     _BannerItem(
       imageAsset: 'assets/images/fotoaiesec.jpg',
       badgeText: 'AIESEC UNAND',
       logoAsset: 'assets/images/logoaiesec.jpg',
+      ukmKeyword: 'AIESEC',
     ),
     _BannerItem(
       imageAsset: 'assets/images/firetech.jpeg',
       badgeText: 'NEO TELEMETRI',
-      logoAsset: 'assets/images/logounand.jpg',
+      logoAsset: 'assets/images/logoneo.png',
+      ukmKeyword: 'Neo Telemetri',
     ),
     _BannerItem(
       imageAsset: 'assets/images/mapala.jpeg',
       badgeText: 'MAPALA UNAND',
       logoAsset: 'assets/images/mapalalogo.png',
+      ukmKeyword: 'MAPALA',
     ),
   ];
 
-  // Data Postingan
-  late final List<CampusPost> _posts;
+  // State pencarian & filter postingan Beranda
+  final TextEditingController _postSearchController = TextEditingController();
+  String _postSearchQuery = '';
+  String? _selectedUkmId;
+  String? _selectedUkmName;
+  late Stream<List<Post>> _postsStream;
 
   @override
   void initState() {
     super.initState();
+    _selectedNavIndex = widget.initialTabIndex.clamp(0, 3);
     _bannerController = PageController();
     _postController = PageController(viewportFraction: 0.78);
-
-    _posts = [
-      const CampusPost(
-        id: 'post-rezim-gibran',
-        authorName: 'LiputanMahasiswaNguwawor',
-        authorSubtitle: 'Baru saja',
-        categoryBadge: 'Berita',
-        icon: Icons.terminal_rounded,
-        iconBgColor: Colors.black,
-        iconColor: Colors.white,
-        assetImagePath: 'assets/images/pace.jpg',
-        bannerTitle: 'OPINI & ANALISIS TEKNOLOGI',
-        bannerSubtitle: 'Perspektif Mahasiswa Unand',
-        bannerGradient: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
-        bannerIcon: Icons.article_rounded,
-        title: 'Diskusi Terbuka Mahasiswa: Arah Riset dan Teknologi Kampus',
-        description:
-            'Mahasiswa dari berbagai fakultas berkumpul membahas arah pengembangan riset dan ekosistem teknologi di Universitas Andalas, mulai dari kolaborasi lintas jurusan hingga pemanfaatan laboratorium bersama.',
-        fullContent:
-            'Diskusi publik dan kajian mahasiswa terus bergulir dalam menyoroti berbagai kebijakan publik serta arah perkembangan ekosistem riset dan teknologi kampus di masa depan.',
-        tags: ['#OpiniKampus', '#DiskusiUnand', '#NeoTelemetri'],
-        initialLikes: 1067,
-        initialComments: 5,
-        time: '13 November 2026',
-        location: 'Universitas Andalas',
-        isVerified: true,
-      ),
-      const CampusPost(
-        id: 'post-ai-danger',
-        authorName: 'BEM KM UNAND',
-        authorSubtitle: '13 November 2026',
-        categoryBadge: 'Event',
-        icon: Icons.terminal_rounded,
-        iconBgColor: Colors.black,
-        iconColor: Colors.white,
-        assetImagePath: 'assets/images/wowok.jpg',
-        bannerTitle: 'AI & MASA DEPAN TEKNOLOGI',
-        bannerSubtitle: 'SEMINAR & WORKSHOP NASIONAL 2026',
-        bannerGradient: [Color(0xFF0F172A), Color(0xFF1E293B)],
-        bannerIcon: Icons.smart_toy_rounded,
-        title: 'Seminar & Workshop Nasional: AI dan Masa Depan Teknologi',
-        description:
-            'BEM KM UNAND mengundang seluruh mahasiswa untuk mengikuti seminar dan workshop nasional tentang perkembangan kecerdasan buatan, peluang karier, serta tantangan etika penggunaannya.',
-        fullContent:
-            'Seminar dan workshop nasional ini menghadirkan pembicara dari akademisi dan praktisi industri untuk membahas perkembangan kecerdasan buatan, peluang karier, serta tantangan etika penggunaannya di lingkungan kampus.',
-        tags: ['#NeoTelemetri', '#ArtificialIntelligence', '#EventUnand', '#TechSeminar'],
-        initialLikes: 128,
-        initialComments: 5,
-        time: '13 November 2026',
-        location: 'Convention Hall Unand',
-        isVerified: true,
-      ),
-      if (dummyCampusPosts.isNotEmpty) dummyCampusPosts.first,
-      if (dummyCampusPosts.length > 1) dummyCampusPosts[1],
-    ];
-
+    _postsStream = PostStreamHub.instance.watchPosts(
+      ref.read(postRepositoryProvider),
+    );
     _loadItems();
   }
 
@@ -147,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _bannerController.dispose();
     _postController.dispose();
+    _postSearchController.dispose();
     super.dispose();
   }
 
@@ -169,24 +137,29 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Home dan Open Recruitment berlatar hijau muda; Jelajahi UKM putih.
-  Color get _tabBackground =>
-      _selectedNavIndex == 1 ? Colors.white : backgroundColor;
+  /// Home dan Open Recruitment berlatar hijau muda; Jelajahi UKM putih; Profil hijau tua.
+  Color get _tabBackground => switch (_selectedNavIndex) {
+        1 => Colors.white,
+        3 => primaryGreen,
+        _ => backgroundColor,
+      };
 
   void _openProfile() {
-    Navigator.pushNamed(context, AppRoutes.profile, arguments: true).then((_) {
-      // Refresh nama pada kapsul header setelah kembali dari halaman profil.
-      if (mounted) setState(() {});
+    setState(() {
+      if (_selectedNavIndex != 3) {
+        _previousNavIndex = _selectedNavIndex;
+      }
+      _selectedNavIndex = 3;
     });
   }
 
   void _onNavTap(int index) {
-    if (index == 3) {
-      // Profil dibuka sebagai halaman terpisah, tab aktif tidak berubah.
-      _openProfile();
-      return;
-    }
-    setState(() => _selectedNavIndex = index);
+    setState(() {
+      if (index == 3 && _selectedNavIndex != 3) {
+        _previousNavIndex = _selectedNavIndex;
+      }
+      _selectedNavIndex = index;
+    });
   }
 
   @override
@@ -202,8 +175,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildTabBody() {
     return switch (_selectedNavIndex) {
       0 => _buildHomeTab(), // Home feed
-      1 => const JelajahiUkmScreen(), // Jelajahi UKM (Modul 1)
-      2 => const OprecListScreen(), // Daftar Open Recruitment (Modul 3)
+      1 => JelajahiUkmScreen(onProfileTap: _openProfile), // Jelajahi UKM (Modul 1)
+      2 => OprecListScreen(onProfileTap: _openProfile), // Daftar Open Recruitment (Modul 3)
+      3 => ProfileScreen(
+          isCurrentUser: true,
+          showBottomNav: false,
+          showBackButton: true,
+          onBackTap: () => setState(() => _selectedNavIndex = _previousNavIndex),
+        ),
       _ => const SizedBox.shrink(),
     };
   }
@@ -219,70 +198,84 @@ class _HomeScreenState extends State<HomeScreen> {
   // ─────────────────────────────────────────────────────────────────────────────
   // Konten Home: desain baru + section Open Recruitment (Modul 3)
   // ─────────────────────────────────────────────────────────────────────────────
+  Future<void> _refreshHome() async {
+    await Future.wait([
+      PostStreamHub.instance.refreshPosts(ref.read(postRepositoryProvider)),
+      ref.refresh(ukmListProvider.future).then((_) {}, onError: (_) {}),
+    ]);
+    ref.invalidate(openOprecPostsProvider);
+  }
+
   Widget _buildHomeContent() {
     final screenHeight = MediaQuery.of(context).size.height;
     final carouselHeight = (screenHeight * 0.40).clamp(280.0, 340.0).toDouble();
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Stack(
-        children: [
-          // 1. Background Image 'bgpkm.jpg' di bagian atas
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: screenHeight * 0.46,
-            child: Image.asset(
-              'assets/images/bgpkm.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.topRight,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(color: primaryGreen);
-              },
+    return Stack(
+      children: [
+        // 1. Background Image 'bgpkm.jpg' tetap diam saat konten digulir
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: screenHeight * 0.46,
+          child: Image.asset(
+            'assets/images/bgpkm.jpg',
+            fit: BoxFit.cover,
+            alignment: Alignment.topRight,
+            errorBuilder: (context, error, stackTrace) {
+              return Container(color: primaryGreen);
+            },
+          ),
+        ),
+
+        // 2. Lengkungan hijau organik tetap diam saat konten digulir
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: screenHeight * 0.52,
+          child: CustomPaint(
+            painter: _HeaderGreenCurvePainter(color: primaryGreen),
+          ),
+        ),
+
+        // 3. Konten utama (hanya konten yang di-scroll)
+        SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: primaryGreen,
+            onRefresh: _refreshHome,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 10),
+                  _buildBannerSlider(screenHeight),
+                  const SizedBox(height: 12),
+
+                  // Carousel postingan (tinggi tetap agar bisa di dalam scroll)
+                  SizedBox(
+                    height: carouselHeight,
+                    child: _buildPostinganCarousel(),
+                  ),
+
+                  const SizedBox(height: 10),
+                  _buildSearchAndFilterBar(),
+                  const SizedBox(height: 20),
+
+                  // Section Open Recruitment (Modul 3)
+                  _buildOprecSection(),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
           ),
-
-          // 2. Lengkungan hijau organik
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: screenHeight * 0.52,
-            child: CustomPaint(
-              painter: _HeaderGreenCurvePainter(color: primaryGreen),
-            ),
-          ),
-
-          // 3. Konten utama (ikut ter-scroll bersama background)
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 10),
-                _buildBannerSlider(screenHeight),
-                const SizedBox(height: 12),
-
-                // Carousel postingan (tinggi tetap agar bisa di dalam scroll)
-                SizedBox(
-                  height: carouselHeight,
-                  child: _buildPostinganCarousel(),
-                ),
-
-                const SizedBox(height: 10),
-                _buildSearchAndFilterBar(),
-                const SizedBox(height: 20),
-
-                // Section Open Recruitment (Modul 3)
-                _buildOprecSection(),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -436,9 +429,12 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: _banners.length,
               itemBuilder: (context, index) {
                 final banner = _banners[index];
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
+                return GestureDetector(
+                  onTap: () => _openUkmFromBanner(banner),
+                  behavior: HitTestBehavior.opaque,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
                     Image.asset(
                       banner.imageAsset,
                       fit: BoxFit.cover,
@@ -514,6 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ],
+                ),
                 );
               },
             ),
@@ -572,36 +569,135 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 3. Carousel Postingan Horizontal (Smooth PageView)
+  // 3. Carousel Postingan Horizontal (StreamBuilder dari database)
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildPostinganCarousel() {
-    return PageView.builder(
-      controller: _postController,
-      onPageChanged: (index) {
-        setState(() {
-          _currentPostIndex = index;
-        });
-      },
-      physics: const BouncingScrollPhysics(),
-      itemCount: _posts.length,
-      itemBuilder: (context, index) {
-        final post = _posts[index];
-        final isCenter = _currentPostIndex == index;
+    return StreamBuilder<List<Post>>(
+      stream: _postsStream,
+      initialData: PostStreamHub.instance.latestPosts,
+      builder: (context, snapshot) {
+        if (snapshot.hasError && !snapshot.hasData) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Gagal memuat postingan',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => PostStreamHub.instance.refreshPosts(
+                      ref.read(postRepositoryProvider),
+                    ),
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
 
-        return AnimatedScale(
-          scale: isCenter ? 1.0 : 0.96,
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOut,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: _buildPostCard(post),
-          ),
+        final allPosts = snapshot.data;
+        if (allPosts == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final query = _postSearchQuery.trim().toLowerCase();
+        final filtered = allPosts.where((post) {
+          if (_selectedUkmId != null && post.author.id != _selectedUkmId) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return post.title.toLowerCase().contains(query) ||
+              post.description.toLowerCase().contains(query) ||
+              post.author.name.toLowerCase().contains(query) ||
+              post.tags.any((t) => t.toLowerCase().contains(query));
+        }).toList(growable: false);
+
+        if (filtered.isEmpty) {
+          return Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 34,
+                    color: Color(0xFF64748B),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _selectedUkmName != null
+                        ? 'Belum ada postingan dari $_selectedUkmName'
+                        : 'Postingan tidak ditemukan',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  if (_selectedUkmId != null || query.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _selectedUkmId = null;
+                          _selectedUkmName = null;
+                          _postSearchController.clear();
+                          _postSearchQuery = '';
+                          _currentPostIndex = 0;
+                        });
+                      },
+                      child: const Text('Reset Filter'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        return PageView.builder(
+          controller: _postController,
+          onPageChanged: (index) {
+            setState(() {
+              _currentPostIndex = index;
+            });
+          },
+          physics: const BouncingScrollPhysics(),
+          itemCount: filtered.length,
+          itemBuilder: (context, index) {
+            final post = filtered[index];
+            final isCenter = _currentPostIndex == index;
+
+            return AnimatedScale(
+              scale: isCenter ? 1.0 : 0.96,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOut,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: _buildPostCard(post),
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildPostCard(CampusPost post) {
+  Widget _buildPostCard(Post post) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -619,11 +715,15 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () {
-              Navigator.pushNamed(
+            onTap: () async {
+              await Navigator.pushNamed(
                 context,
-                AppRoutes.postDetail,
+                AppRoutes.ukmPostDetail,
                 arguments: post,
+              );
+              if (!mounted) return;
+              PostStreamHub.instance.refreshPosts(
+                ref.read(postRepositoryProvider),
               );
             },
             child: Column(
@@ -635,16 +735,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (post.assetImagePath != null)
-                        Image.asset(
-                          post.assetImagePath!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return _buildThumbnailFallback(post);
-                          },
-                        )
-                      else
-                        _buildThumbnailFallback(post),
+                      AppImage(
+                        path: post.bannerUrl,
+                        fit: BoxFit.cover,
+                        fallback: _buildThumbnailFallback(post),
+                      ),
                       Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -678,16 +773,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: ClipOval(
                             child: Padding(
                               padding: const EdgeInsets.all(4),
-                              child: Image.asset(
-                                'assets/images/logoneo.png',
+                              child: AppImage(
+                                path: post.author.logoUrl,
                                 fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons.terminal_rounded,
-                                    color: Colors.white,
-                                    size: 16,
-                                  );
-                                },
+                                fallback: const Icon(
+                                  Icons.groups_rounded,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
                               ),
                             ),
                           ),
@@ -734,14 +827,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          const Icon(
-                            Icons.favorite,
-                            color: Color(0xFFE53935),
+                          Icon(
+                            post.likedByMe
+                                ? Icons.favorite
+                                : Icons.favorite_border_rounded,
+                            color: const Color(0xFFE53935),
                             size: 16,
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            '${post.initialLikes}',
+                            '${post.likeCount}',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -756,7 +851,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            '${post.initialComments}',
+                            '${post.commentCount}',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -764,10 +859,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           const SizedBox(width: 14),
-                          const Icon(
-                            Icons.open_in_new_rounded,
-                            color: Color(0xFF64748B),
-                            size: 16,
+                          GestureDetector(
+                            onTap: () => showPostShareSheet(
+                              context,
+                              postId: post.id,
+                              title: post.title,
+                              description: post.description,
+                              authorName: post.author.name,
+                            ),
+                            behavior: HitTestBehavior.opaque,
+                            child: const Icon(
+                              Icons.open_in_new_rounded,
+                              color: Color(0xFF64748B),
+                              size: 16,
+                            ),
                           ),
                         ],
                       ),
@@ -783,93 +888,311 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 4. Search Bar & Filter Button
+  // 4. Search Bar ("Jelajahi postingan") & Filter UKM Button
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildSearchAndFilterBar() {
+    final hasFilter = _selectedUkmId != null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            // Tap search bar -> membuka tab Jelajahi UKM (Modul 1)
-            child: GestureDetector(
-              onTap: () => setState(() => _selectedNavIndex = 1),
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: const [
-                    Icon(
-                      Icons.search_rounded,
-                      color: Color(0xFF1E293B),
-                      size: 22,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      'Jelajahi UKM baru',
-                      style: TextStyle(
-                        color: Color(0xFF9E9E9E),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: primaryGreen,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: primaryGreen.withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Filter UKM'),
-                      duration: Duration(seconds: 1),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: const Center(
-                  child: Icon(
-                    Icons.menu_rounded,
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
                     color: Colors.white,
-                    size: 24,
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.search_rounded,
+                        color: Color(0xFF1E293B),
+                        size: 22,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _postSearchController,
+                          onChanged: (value) {
+                            setState(() {
+                              _postSearchQuery = value;
+                              _currentPostIndex = 0;
+                            });
+                            if (_postController.hasClients) {
+                              _postController.jumpToPage(0);
+                            }
+                          },
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF0F172A),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: 'Jelajahi postingan',
+                            hintStyle: TextStyle(
+                              color: Color(0xFF9E9E9E),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                      if (_postSearchQuery.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _postSearchController.clear();
+                            setState(() {
+                              _postSearchQuery = '';
+                              _currentPostIndex = 0;
+                            });
+                            if (_postController.hasClients) {
+                              _postController.jumpToPage(0);
+                            }
+                          },
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: primaryGreen,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primaryGreen.withValues(alpha: 0.35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _showUkmFilterSheet,
+                        borderRadius: BorderRadius.circular(16),
+                        child: const Center(
+                          child: Icon(
+                            Icons.menu_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasFilter)
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF59E0B),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
+          if (_selectedUkmName != null) ...[
+            const SizedBox(height: 8),
+            InputChip(
+              label: Text(
+                'Filter: $_selectedUkmName',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: primaryGreen,
+                ),
+              ),
+              backgroundColor: Colors.white,
+              deleteIconColor: primaryGreen,
+              onDeleted: () {
+                setState(() {
+                  _selectedUkmId = null;
+                  _selectedUkmName = null;
+                  _currentPostIndex = 0;
+                });
+                if (_postController.hasClients) {
+                  _postController.jumpToPage(0);
+                }
+              },
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  Future<void> _openUkmFromBanner(_BannerItem banner) async {
+    try {
+      final ukms = ref.read(ukmListProvider).value ??
+          await ref.read(ukmRepositoryProvider).fetchUkms();
+      final keyword = banner.ukmKeyword.toLowerCase();
+      modul1.Ukm? match;
+      for (final ukm in ukms) {
+        if (ukm.name.toLowerCase().contains(keyword)) {
+          match = ukm;
+          break;
+        }
+      }
+      if (!mounted) return;
+      if (match != null) {
+        Navigator.pushNamed(context, AppRoutes.ukmDetail, arguments: match);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Profil ${banner.badgeText} tidak ditemukan.')),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal membuka profil UKM.')),
+      );
+    }
+  }
+
+  Future<void> _showUkmFilterSheet() async {
+    List<modul1.Ukm> ukms = ref.read(ukmListProvider).value ?? const [];
+    if (ukms.isEmpty) {
+      try {
+        ukms = await ref.read(ukmRepositoryProvider).fetchUkms();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 14, 20, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Filter Berdasarkan UKM',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      ListTile(
+                        leading: const Icon(
+                          Icons.all_inclusive_rounded,
+                          color: primaryGreen,
+                        ),
+                        title: const Text(
+                          'Semua UKM',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        trailing: _selectedUkmId == null
+                            ? const Icon(Icons.check_rounded, color: primaryGreen)
+                            : null,
+                        onTap: () {
+                          setState(() {
+                            _selectedUkmId = null;
+                            _selectedUkmName = null;
+                            _currentPostIndex = 0;
+                          });
+                          if (_postController.hasClients) {
+                            _postController.jumpToPage(0);
+                          }
+                          Navigator.pop(sheetContext);
+                        },
+                      ),
+                      for (final ukm in ukms)
+                        ListTile(
+                          leading: const Icon(
+                            Icons.groups_rounded,
+                            color: primaryGreen,
+                          ),
+                          title: Text(ukm.name),
+                          trailing: _selectedUkmId == ukm.id
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: primaryGreen,
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() {
+                              _selectedUkmId = ukm.id;
+                              _selectedUkmName = ukm.name;
+                              _currentPostIndex = 0;
+                            });
+                            if (_postController.hasClients) {
+                              _postController.jumpToPage(0);
+                            }
+                            Navigator.pop(sheetContext);
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -983,10 +1306,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ── Helper: Fallback widget jika thumbnail asset tidak ditemukan ─────────
-  Widget _buildThumbnailFallback(CampusPost post) {
-    final gradient = post.bannerGradient.isNotEmpty
-        ? post.bannerGradient
-        : const [Color(0xFF0F172A), Color(0xFF1E293B)];
+  Widget _buildThumbnailFallback(Post post) {
+    final gradient = postCategoryGradient(post.category);
 
     return Container(
       decoration: BoxDecoration(
@@ -996,9 +1317,9 @@ class _HomeScreenState extends State<HomeScreen> {
           end: Alignment.bottomRight,
         ),
       ),
-      child: Center(
+      child: const Center(
         child: Icon(
-          post.bannerIcon,
+          Icons.article_rounded,
           color: Colors.white70,
           size: 40,
         ),
@@ -1111,11 +1432,13 @@ class _BannerItem {
   final String imageAsset;
   final String badgeText;
   final String logoAsset;
+  final String ukmKeyword;
 
   const _BannerItem({
     required this.imageAsset,
     required this.badgeText,
     required this.logoAsset,
+    required this.ukmKeyword,
   });
 }
 

@@ -66,8 +66,9 @@ class AppRoutes {
           settings: settings,
         );
       case home:
+        final initialTab = settings.arguments is int ? settings.arguments as int : 0;
         return MaterialPageRoute<void>(
-          builder: (_) => const HomeScreen(),
+          builder: (_) => HomeScreen(initialTabIndex: initialTab),
           settings: settings,
         );
       case detail:

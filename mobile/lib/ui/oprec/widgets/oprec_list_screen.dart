@@ -21,7 +21,9 @@ import 'package:ukm_hub/utils/formatters.dart';
 /// pencarian menyaring hasil di sisi klien. DAFTAR membuka detail oprec,
 /// dan tombol "Pendaftaran Saya" di header membuka daftar pendaftaran user.
 class OprecListScreen extends ConsumerStatefulWidget {
-  const OprecListScreen({super.key});
+  const OprecListScreen({super.key, this.onProfileTap});
+
+  final VoidCallback? onProfileTap;
 
   @override
   ConsumerState<OprecListScreen> createState() => _OprecListScreenState();
@@ -62,6 +64,10 @@ class _OprecListScreenState extends ConsumerState<OprecListScreen> {
   }
 
   void _openProfile() {
+    if (widget.onProfileTap != null) {
+      widget.onProfileTap!();
+      return;
+    }
     Navigator.pushNamed(context, AppRoutes.profile, arguments: true).then((_) {
       // Nama di kapsul bisa berubah setelah profil diedit.
       if (mounted) setState(() {});
@@ -214,7 +220,7 @@ class _Header extends StatelessWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.only(top: 2, right: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -224,21 +230,32 @@ class _Header extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Open\nRecruitment',
+                      maxLines: 2,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 32,
+                        fontSize: 27,
                         fontWeight: FontWeight.w900,
-                        height: 1.1,
+                        height: 1.15,
                         letterSpacing: -0.5,
+                        shadows: [
+                          Shadow(
+                            color: Color(0x33000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   const Text(
                     'Jangan sampai ketinggalan loh ya',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFFE2F1E8),
                       fontSize: 12,
+                      fontWeight: FontWeight.w500,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -670,9 +687,9 @@ class _HeaderCurvePainter extends CustomPainter {
     final h = size.height;
     final path = Path()
       ..moveTo(0, 0)
-      ..lineTo(w * 0.62, 0)
-      ..cubicTo(w * 0.70, h * 0.22, w * 0.58, h * 0.40, w * 0.46, h * 0.55)
-      ..cubicTo(w * 0.36, h * 0.70, w * 0.16, h * 0.84, 0, h * 0.92)
+      ..lineTo(w * 0.70, 0)
+      ..cubicTo(w * 0.74, h * 0.24, w * 0.64, h * 0.44, w * 0.50, h * 0.58)
+      ..cubicTo(w * 0.38, h * 0.72, w * 0.18, h * 0.85, 0, h * 0.93)
       ..close();
     canvas.drawPath(path, Paint()..color = color);
   }
