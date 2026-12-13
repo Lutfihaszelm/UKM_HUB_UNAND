@@ -8,11 +8,20 @@ class RegistrationException implements Exception {
   const RegistrationException(this.message);
 }
 
+/// Filter daftar oprec, sama dengan query `status` di GET /oprec.
+enum OprecListStatus {
+  /// Sudah dibuka dan belum lewat `close_at`.
+  open,
+
+  /// Sudah lewat `close_at`.
+  closed,
+}
+
 /// Pintu tunggal layar oprec ke data. Implementasinya bisa data palsu atau
 /// API; layar tidak perlu tahu bedanya.
 abstract class OprecRepository {
-  /// GET /oprec
-  Future<List<OprecPost>> fetchOprecPosts({bool onlyOpen = false});
+  /// GET /oprec?status=open|closed; [status] null berarti semua.
+  Future<List<OprecPost>> fetchOprecPosts({OprecListStatus? status});
 
   /// GET /oprec/{post_id}
   Future<OprecPost> fetchOprecPost(String postId);

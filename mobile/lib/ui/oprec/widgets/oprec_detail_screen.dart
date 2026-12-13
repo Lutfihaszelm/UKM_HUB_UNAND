@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
+import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/widgets/app_card.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
@@ -45,7 +46,41 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
       _registration != null &&
       _registration!.status != RegistrationStatus.dibatalkan;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadMyRegistration();
+  }
+
+  /// Cari pendaftaran aktif user di oprec ini, supaya tombol tidak
+  /// menawarkan "Daftar Sekarang" bila user sudah pernah mendaftar.
+  Future<void> _loadMyRegistration() async {
+    try {
+      final mine = await widget.repository.fetchMyRegistrations();
+      final active = mine.where(
+        (r) =>
+            r.postId == widget.post.id &&
+            r.status != RegistrationStatus.dibatalkan,
+      );
+      if (!mounted) return;
+      setState(() => _registration = active.isEmpty ? null : active.first);
+    } catch (_) {
+      // Gagal memuat bukan alasan memblokir halaman; server tetap menolak
+      // pendaftaran ganda dengan pesan yang jelas.
+    }
+  }
+
   // ---------- Aksi ----------
+  Future<void> _openMyRegistration() async {
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.registrationDetail,
+      arguments: _registration!.id,
+    );
+    // Pendaftaran bisa saja dibatalkan atau diubah di sana.
+    if (mounted) await _loadMyRegistration();
+  }
+
   Future<void> _openForm() async {
     // Kirim post + repository ke form, lalu TUNGGU hasil yang dikembalikan
     final theme = Theme.of(context); // bawa tema oprec ke halaman form
@@ -69,9 +104,7 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Pendaftaran terkirim!')),
-      );
+      ..showSnackBar(const SnackBar(content: Text('Pendaftaran terkirim!')));
   }
 
   // ---------- Tombol ----------
@@ -84,7 +117,8 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
   }
 
   VoidCallback? get _buttonAction {
-    if (_hasActiveRegistration || widget.post.isClosed) return null;
+    if (_hasActiveRegistration) return _openMyRegistration;
+    if (widget.post.isClosed) return null;
     return _openForm;
   }
 
@@ -93,8 +127,10 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
     final post = widget.post;
     final screenHeight = MediaQuery.sizeOf(context).height;
     // Poster makin buram saat sheet ditarik ke atas.
-    final pulled =
-        ((_sheetExtent - _sheetMin) / (_sheetMax - _sheetMin)).clamp(0.0, 1.0);
+    final pulled = ((_sheetExtent - _sheetMin) / (_sheetMax - _sheetMin)).clamp(
+      0.0,
+      1.0,
+    );
 
     return Scaffold(
       extendBody: true,
@@ -104,7 +140,8 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
             top: 0,
             left: 0,
             right: 0,
-            height: screenHeight * (1 - _sheetMin) + 32, // terselip di bawah sheet
+            height:
+                screenHeight * (1 - _sheetMin) + 32, // terselip di bawah sheet
             child: _PosterImage(assetPath: post.posterAsset, blur: pulled * 10),
           ),
           NotificationListener<DraggableScrollableNotification>(
@@ -255,10 +292,7 @@ class _InfoSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           for (final child in children)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: child,
-            ),
+            Padding(padding: const EdgeInsets.only(bottom: 16), child: child),
         ],
       ),
     );
@@ -379,8 +413,10 @@ class _BulletCardState extends State<_BulletCard> {
               Expanded(
                 child: Text(
                   widget.title,
-                  style: textTheme.titleMedium
-                      ?.copyWith(color: onCard, fontWeight: FontWeight.w700),
+                  style: textTheme.titleMedium?.copyWith(
+                    color: onCard,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               if (canExpand)
@@ -409,8 +445,10 @@ class _BulletCardState extends State<_BulletCard> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('•  ',
-                      style: textTheme.bodyLarge?.copyWith(color: onCard)),
+                  Text(
+                    '•  ',
+                    style: textTheme.bodyLarge?.copyWith(color: onCard),
+                  ),
                   Expanded(
                     child: Text(
                       item,
@@ -448,22 +486,29 @@ class _RegistrationCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Pendaftaranmu',
-                style: textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Text('Nama: ${registration.name} (${registration.nim})',
-              style: textTheme.bodyMedium),
+          Text(
+            'Nama: ${registration.name} (${registration.nim})',
+            style: textTheme.bodyMedium,
+          ),
           const SizedBox(height: 4),
           Text('Prodi: ${registration.prodi}', style: textTheme.bodyMedium),
           const SizedBox(height: 4),
-          Text('WhatsApp: ${registration.whatsapp}',
-              style: textTheme.bodyMedium),
+          Text(
+            'WhatsApp: ${registration.whatsapp}',
+            style: textTheme.bodyMedium,
+          ),
           const SizedBox(height: 4),
-          Text('Status: ${registration.status.label}',
-              style: textTheme.bodyMedium),
+          Text(
+            'Status: ${registration.status.label}',
+            style: textTheme.bodyMedium,
+          ),
           if (files.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text('Berkas: $files', style: textTheme.bodyMedium),
@@ -515,9 +560,7 @@ class _BottomActionBar extends StatelessWidget {
                   foregroundColor: AppColors.textOnButton,
                   minimumSize: const Size.fromHeight(52),
                   shape: const StadiumBorder(),
-                  textStyle: Theme.of(context)
-                      .textTheme
-                      .titleMedium
+                  textStyle: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 onPressed: onPressed,
