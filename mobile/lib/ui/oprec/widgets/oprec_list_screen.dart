@@ -203,6 +203,10 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Kapsul nama paling lebar 40% layar; nama panjang dipotong "...",
+    // supaya judul dan tombol di kiri tetap muat di ponsel sempit.
+    final maxCapsuleWidth = MediaQuery.sizeOf(context).width * 0.4;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
@@ -214,14 +218,19 @@ class _Header extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Open\nRecruitment',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                      height: 1.1,
-                      letterSpacing: -0.5,
+                  // Mengecil bila sempit, bukan memotong "Recruitment".
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Open\nRecruitment',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
+                        letterSpacing: -0.5,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -256,12 +265,16 @@ class _Header extends StatelessWidget {
                               color: AppColors.brandGreen,
                             ),
                             SizedBox(width: 6),
-                            Text(
-                              'Pendaftaran Saya',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.brandGreen,
+                            Flexible(
+                              child: Text(
+                                'Pendaftaran Saya',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.brandGreen,
+                                ),
                               ),
                             ),
                           ],
@@ -273,12 +286,14 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: onProfileTap,
               borderRadius: BorderRadius.circular(22),
               child: Container(
+                constraints: BoxConstraints(maxWidth: maxCapsuleWidth),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 5,
@@ -297,12 +312,16 @@ class _Header extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
