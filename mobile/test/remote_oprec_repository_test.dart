@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 
+import 'package:ukm_hub/config/api_config.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/data/repositories/remote_oprec_repository.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
@@ -256,6 +257,51 @@ void main() {
         expect(reg.status, RegistrationStatus.menunggu);
       },
     );
+
+    // Regresi: unggahan beberapa berkas lewat data seluler bisa lebih dari
+    // 15 detik; dulu terputus dan tampil "Tidak dapat terhubung ke server".
+    test('unggahan berkas memakai batas waktu panjang, request biasa tidak',
+        () async {
+      final (repo, adapter) =
+          _repo((_) => _json({'data': _registrationJson()}, status: 201));
+
+      await repo.submitRegistration(
+        post: _post,
+        name: 'Lutfi',
+        nim: '2411522013',
+        prodi: 'Sistem Informasi',
+        whatsapp: '081234567890',
+        motivation: 'Ingin belajar',
+        files: {'slot-ktm': ktm},
+      );
+      expect(adapter.last!.sendTimeout, ApiConfig.uploadTimeout);
+      expect(adapter.last!.receiveTimeout, ApiConfig.uploadTimeout);
+
+      await repo.cancelRegistration('r1');
+      expect(adapter.last!.sendTimeout, isNot(ApiConfig.uploadTimeout));
+    });
+
+    test('batas waktu kirim habis menjadi OprecNetworkException', () async {
+      final (repo, _) = _repo(
+        (options) => throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.sendTimeout,
+        ),
+      );
+      await expectLater(
+        repo.submitRegistration(
+          post: _post,
+          name: 'Lutfi',
+          nim: '2411522013',
+          prodi: 'SI',
+          whatsapp: '081234567890',
+          motivation: 'x',
+          files: {'slot-ktm': ktm},
+        ),
+        throwsA(isA<OprecNetworkException>().having((e) => e.message,
+            'message', startsWith('Tidak dapat terhubung ke server'))),
+      );
+    });
 
     test('updateRegistration hanya mengirim field yang berubah', () async {
       final (repo, adapter) = _repo(

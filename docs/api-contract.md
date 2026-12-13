@@ -19,7 +19,7 @@ Nov 5, 2026 · diperbarui Nov 6, 2026 dan Des 13, 2026 (FCM) · @Lutfi
 - Satu jenis akun untuk semua pengguna. Hak mengelola UKM ditentukan oleh tabel kepengurusan `ukm_admins`, sesuai komentar di model `User` pada kode. Satu akun khusus (`is_superadmin`) boleh membuat UKM.
 - Oprec (6 Nov 2026): pendaftar mengisi nomor WhatsApp di form; berkas yang diminta ditentukan admin per oprec sebagai slot (mis. Pas Foto, KTM, CV), satu berkas per slot; syarat pendaftaran dan syarat dan ketentuan disimpan sebagai daftar poin.
 
-**Cakupan:** 17 tabel, 33 endpoint untuk aplikasi mobile, dan 15 endpoint untuk website admin. Spesifikasi detail Modul 3 (pendaftaran oprec) ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; bila ada perbedaan, dokumen ini yang berlaku.
+**Cakupan:** 17 tabel, 34 endpoint untuk aplikasi mobile, dan 15 endpoint untuk website admin. Spesifikasi detail Modul 3 (pendaftaran oprec) ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; bila ada perbedaan, dokumen ini yang berlaku.
 
 **Prioritas** dipakai di tabel endpoint agar backend dibangun berurutan:
 
@@ -399,7 +399,7 @@ Dikembalikan oleh `POST /auth/login` (di dalam `user`) dan `GET /me`. `managed_u
 }
 ```
 
-`avatar_url` berisi URL lengkap foto profil, atau `null` bila user belum memasang foto (klien menampilkan inisial nama). Diubah lewat endpoint 3a dan 3b.
+`avatar_url` berisi URL lengkap foto profil, atau `null` bila user belum memasang foto (klien menampilkan inisial nama). Diubah lewat endpoint 3a dan 3b. `nama` diubah lewat endpoint 3c; karena nama komentar dibaca saat ditampilkan, nama baru langsung tampil di komentar lama juga (kecuali komentar pengurus yang tampil atas nama UKM).
 
 `nama` dan `no_hp` sengaja sama dengan `User.fromJson` yang sudah ada di kode. User tidak punya `prodi`: program studi hanya diisi pada form pendaftaran oprec dan disimpan di `oprec_registrations.prodi`. Nomor WhatsApp pendaftar juga diisi di form dan disimpan di `oprec_registrations.whatsapp`, terpisah dari `no_hp` akun.
 
@@ -550,7 +550,7 @@ Objek Registration (pendaftaran oprec) tidak diulang di sini; bentuknya ada di d
 
 ## API contract: daftar endpoint
 
-Total 48 endpoint: 33 untuk aplikasi mobile dan 15 untuk website admin. Berbagi (share) postingan tidak butuh endpoint karena dilakukan di klien dengan `share_plus`.
+Total 49 endpoint: 34 untuk aplikasi mobile dan 15 untuk website admin. Berbagi (share) postingan tidak butuh endpoint karena dilakukan di klien dengan `share_plus`.
 
 ### Endpoint aplikasi mobile
 
@@ -563,6 +563,7 @@ Total 48 endpoint: 33 untuk aplikasi mobile dan 15 untuk website admin. Berbagi 
 | 3 | `GET /me` | Profil pengguna yang sedang masuk | P1 |
 | 3a | `PUT /me/avatar` | Ganti foto profil (`multipart`) | P2 |
 | 3b | `DELETE /me/avatar` | Hapus foto profil | P3 |
+| 3c | `PATCH /me` | Ubah nama tampilan | P2 |
 
 **Modul 1: Direktori dan feed UKM**
 
@@ -640,7 +641,7 @@ Pengurus UKM baru ditambahkan lewat seed atau SQL langsung (baris `ukm_admins`);
 
 Hanya endpoint yang butuh penjelasan di luar tabel sebelumnya. Nomor mengikuti tabel daftar endpoint.
 
-### Autentikasi (1, 2, 3, 3a, 3b)
+### Autentikasi (1, 2, 3, 3a, 3b, 3c)
 
 `POST /auth/register`: body JSON `nama` (3 sampai 100 karakter), `nim` (10 digit), `email`, `no_hp` (9 sampai 15 digit), `password` (minimal 8 karakter). Sukses `201` dengan isi yang sama seperti login. Error: 409 `EMAIL_TAKEN` atau `NIM_TAKEN`, 422.
 
@@ -666,6 +667,14 @@ Error: 401 `INVALID_CREDENTIALS`, 422. `GET /me` mengembalikan objek `user` saja
 `PUT /me/avatar`: `multipart/form-data` dengan satu berkas di field `avatar` (JPG, PNG, atau WebP, maks 2 MB). Berkas disimpan di folder publik `uploads/public/avatars/`, dan foto lama dihapus dari disk. Sukses `200` dengan Objek User terbaru (`data`). Error: 401, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE` ("Foto profil harus JPG, PNG, atau WebP."), 422 bila field `avatar` kosong (`fields.avatar`), 400 bila nama field salah.
 
 `DELETE /me/avatar`: menghapus foto, `avatar_url` menjadi `null`. Sukses `200` dengan Objek User terbaru; aman dipanggil berulang.
+
+`PATCH /me`: body JSON berisi `nama` saja; spasi di awal dan akhir dibuang, panjang 2 sampai 100 karakter. Field lain (`nim`, `email`, `no_hp`) tidak bisa diubah lewat endpoint ini dan diabaikan bila dikirim. Sukses `200` dengan Objek User terbaru (`data`).
+
+```json
+{ "nama": "Lutfi Hazel" }
+```
+
+Error: 401, 422 bila `nama` kosong atau di luar batas panjang (`fields.nama`: "Nama harus antara 2 sampai 100 karakter").
 
 ### Modul 1 (4 sampai 9)
 
