@@ -59,4 +59,9 @@ class ApiConfig {
 
   /// Timeout HTTP klien sesuai kontrak API (15 detik).
   static const Duration httpTimeout = Duration(seconds: 15);
+
+  /// Batas waktu kirim dan terima untuk request yang membawa berkas
+  /// (`FormData`): pendaftaran oprec bisa berisi beberapa berkas 2 MB, dan
+  /// lewat data seluler mengunggahnya sering butuh lebih dari 15 detik.
+  static const Duration uploadTimeout = Duration(minutes: 2);
 }

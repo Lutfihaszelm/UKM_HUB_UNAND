@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:ukm_hub/config/api_config.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
@@ -95,6 +96,7 @@ class ApiClient {
         path,
         data: data,
         queryParameters: queryParameters,
+        options: _optionsFor(data),
       );
       return _normalizeBody(response.data);
     } on DioException catch (error) {
@@ -107,7 +109,11 @@ class ApiClient {
     Object? data,
   }) async {
     try {
-      final response = await _dio.put<dynamic>(path, data: data);
+      final response = await _dio.put<dynamic>(
+        path,
+        data: data,
+        options: _optionsFor(data),
+      );
       return _normalizeBody(response.data);
     } on DioException catch (error) {
       throw _mapDioError(error);
@@ -119,7 +125,11 @@ class ApiClient {
     Object? data,
   }) async {
     try {
-      final response = await _dio.patch<dynamic>(path, data: data);
+      final response = await _dio.patch<dynamic>(
+        path,
+        data: data,
+        options: _optionsFor(data),
+      );
       return _normalizeBody(response.data);
     } on DioException catch (error) {
       throw _mapDioError(error);
@@ -137,6 +147,15 @@ class ApiClient {
       throw _mapDioError(error);
     }
   }
+
+  /// Request berisi berkas mendapat batas waktu lebih longgar
+  /// ([ApiConfig.uploadTimeout]); request biasa tetap 15 detik.
+  static Options? _optionsFor(Object? data) => data is FormData
+      ? Options(
+          sendTimeout: ApiConfig.uploadTimeout,
+          receiveTimeout: ApiConfig.uploadTimeout,
+        )
+      : null;
 
   Map<String, dynamic> _normalizeBody(dynamic raw) {
     if (raw == null) return const <String, dynamic>{};
@@ -172,6 +191,18 @@ class ApiClient {
         _reportExpiredSession(error.requestOptions, apiError);
         return apiError;
       }
+    }
+
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.connectionError) {
+      // Pesan ke user dibuat umum; jenis aslinya tetap terlihat di terminal.
+      debugPrint(
+        '[ApiClient] ${error.type.name} pada '
+        '${error.requestOptions.method} ${error.requestOptions.path}: '
+        '${error.message ?? error.error}',
+      );
     }
 
     if (error.type == DioExceptionType.connectionTimeout ||
