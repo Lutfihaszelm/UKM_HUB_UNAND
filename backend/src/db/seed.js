@@ -14,11 +14,11 @@ const uComment = (n) => `50000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const uNotif = (n) => `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 /**
- * Menyalin gambar dari mobile/assets/images Flutter ke backend/uploads/public/images
+ * Menyalin gambar dari backend/seed-assets ke backend/uploads/public/images
  * serta membuat berkas PDF contoh untuk lampiran postingan.
  */
 function preparePublicAssets() {
-  const flutterImagesDir = path.resolve(__dirname, '../../../mobile/assets/images');
+  const flutterImagesDir = path.resolve(__dirname, '../../seed-assets');
   const publicImagesDir = path.join(env.uploadsPublicDir, 'images');
   const publicAttachmentsDir = path.join(env.uploadsPublicDir, 'attachments');
 
@@ -74,8 +74,8 @@ function preparePublicAssets() {
 async function runSeed() {
   preparePublicAssets();
 
-  const passwordMahasiswaHash = await bcrypt.hash('password123', 10);
-  const passwordAdminHash = await bcrypt.hash('admin12345', 10);
+  const passwordMahasiswaHash = await bcrypt.hash(process.env.SEED_PASSWORD || 'password123', 10);
+  const passwordAdminHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'admin12345', 10);
 
   // Waktu dinamis relatif terhadap saat seed dijalankan agar oprec selalu berstatus OPEN
   const now = new Date();

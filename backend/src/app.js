@@ -20,6 +20,9 @@ const { adminRouter } = require('./modules/admin/admin.routes');
 
 const app = express();
 
+// Di belakang proxy hosting: URL berkas harus ikut https.
+app.set('trust proxy', 1);
+
 // Middleware dasar
 app.use(cors());
 // Body JSON terbesar hanya teks (komentar maks 1000 karakter, form admin);
@@ -50,7 +53,7 @@ app.get(
   })
 );
 
-// Registrasi seluruh 44 endpoint API v1 (29 mobile + 15 admin)
+// Registrasi seluruh 46 endpoint API v1 (31 mobile + 15 admin)
 app.use('/api/v1', authRouter);
 app.use('/api/v1', ukmRouter);
 app.use('/api/v1', postsRouter);

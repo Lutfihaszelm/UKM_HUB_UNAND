@@ -1,6 +1,6 @@
 # UKM Hub Unand: ERD & API Contract (Seluruh Modul)
 
-Nov 5, 2026 · diperbarui Nov 6, 2026 · @Lutfi
+Nov 5, 2026 · diperbarui Nov 6, 2026 dan Des 13, 2026 (FCM) · @Lutfi
 
 ## Ringkasan
 
@@ -14,12 +14,12 @@ Nov 5, 2026 · diperbarui Nov 6, 2026 · @Lutfi
 
 **Keputusan yang sudah diambil**
 
-- Database: PostgreSQL dengan REST API buatan sendiri (opsi A). Tanpa Firebase.
-- Notifikasi: foreground service di Android yang mengecek server berkala (polling), ditampilkan sebagai notifikasi lokal. Tanpa FCM.
+- Database: PostgreSQL dengan REST API buatan sendiri (opsi A). Firebase tidak dipakai untuk menyimpan data.
+- Notifikasi (13 Des 2026, mengikuti Praktikum 3): dikirim lewat Firebase Cloud Messaging (FCM), khusus untuk notifikasi. Riwayat notifikasi tetap disimpan di PostgreSQL dan dibaca lewat `GET /notifications`. Polling 30 detik tetap ada sampai FCM terbukti bekerja di HP.
 - Satu jenis akun untuk semua pengguna. Hak mengelola UKM ditentukan oleh tabel kepengurusan `ukm_admins`, sesuai komentar di model `User` pada kode. Satu akun khusus (`is_superadmin`) boleh membuat UKM.
 - Oprec (6 Nov 2026): pendaftar mengisi nomor WhatsApp di form; berkas yang diminta ditentukan admin per oprec sebagai slot (mis. Pas Foto, KTM, CV), satu berkas per slot; syarat pendaftaran dan syarat dan ketentuan disimpan sebagai daftar poin.
 
-**Cakupan:** 16 tabel, 29 endpoint untuk aplikasi mobile, dan 15 endpoint untuk website admin. Spesifikasi detail Modul 3 (pendaftaran oprec) ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; bila ada perbedaan, dokumen ini yang berlaku.
+**Cakupan:** 17 tabel, 31 endpoint untuk aplikasi mobile, dan 15 endpoint untuk website admin. Spesifikasi detail Modul 3 (pendaftaran oprec) ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; bila ada perbedaan, dokumen ini yang berlaku.
 
 **Prioritas** dipakai di tabel endpoint agar backend dibangun berurutan:
 
@@ -29,7 +29,7 @@ Nov 5, 2026 · diperbarui Nov 6, 2026 · @Lutfi
 
 ## Desain database
 
-Database punya 16 tabel. Agar terbaca, ERD dibagi tiga diagram menurut modul pemilik; kolom lengkap ada di DDL pada bagian berikutnya.
+Database punya 17 tabel. Agar terbaca, ERD dibagi tiga diagram menurut modul pemilik; kolom lengkap ada di DDL pada bagian berikutnya.
 
 *(Diagram: ERD 1: autentikasi dan Modul 1 · 8 tabel. Lihat tabel dan DDL di bawahnya.)*
 
@@ -131,6 +131,7 @@ Diagram 3: satu pendaftaran menghubungkan satu mahasiswa dengan satu postingan o
 | oprec_registration_files | Modul 3 | aplikasi mobile | Berkas pendaftaran, satu baris per slot yang diisi |
 | oprec_status_history | Modul 3 | server | Riwayat perubahan status |
 | notifications | Bersama | server | Notifikasi per pengguna |
+| device_tokens | Bersama | aplikasi mobile | Firebase Installation ID perangkat tiap pengguna |
 
 ### Aturan data penting
 
@@ -342,10 +343,22 @@ CREATE TABLE notifications (
   ref_id     uuid,
   post_id    uuid REFERENCES posts(id) ON DELETE CASCADE,
   is_read    boolean NOT NULL DEFAULT false,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  pushed_at  timestamptz          -- terisi setelah push FCM diproses
 );
 CREATE INDEX ix_notifications_user ON notifications (user_id, created_at DESC);
 CREATE INDEX ix_notifications_unread ON notifications (user_id) WHERE is_read = false;
+CREATE INDEX ix_notifications_unpushed ON notifications (created_at) WHERE pushed_at IS NULL;
+
+CREATE TABLE device_tokens (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  fid        text NOT NULL UNIQUE, -- Firebase Installation ID
+  platform   text NOT NULL DEFAULT 'android',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_device_tokens_user ON device_tokens (user_id);
 ```
 
 ## API contract: konvensi dan objek
@@ -533,7 +546,7 @@ Objek Registration (pendaftaran oprec) tidak diulang di sini; bentuknya ada di d
 
 ## API contract: daftar endpoint
 
-Total 44 endpoint: 29 untuk aplikasi mobile dan 15 untuk website admin. Berbagi (share) postingan tidak butuh endpoint karena dilakukan di klien dengan `share_plus`.
+Total 46 endpoint: 31 untuk aplikasi mobile dan 15 untuk website admin. Berbagi (share) postingan tidak butuh endpoint karena dilakukan di klien dengan `share_plus`.
 
 ### Endpoint aplikasi mobile
 
@@ -590,6 +603,8 @@ Total 44 endpoint: 29 untuk aplikasi mobile dan 15 untuk website admin. Berbagi 
 | 27 | `GET /notifications` | Daftar dan polling notifikasi | FR-13 | P1 |
 | 28 | `PATCH /notifications/{id}/read` | Tandai sudah dibaca | FR-13 | P2 |
 | 29 | `POST /notifications/read-all` | Tandai semua sudah dibaca | FR-13 | P3 |
+| 30 | `POST /devices` | Daftarkan atau perbarui FID perangkat | FR-13 | P1 |
+| 31 | `DELETE /devices/{fid}` | Hapus FID perangkat saat logout | FR-13 | P1 |
 
 ### Endpoint website admin
 
@@ -675,6 +690,11 @@ Request, respons, aturan validasi, dan contoh error endpoint 19 sampai 26 ada di
 
 `PATCH /notifications/{id}/read`: `200` dengan notifikasi yang sudah dibaca, aman diulang. `POST /notifications/read-all`: `200` dengan `{"data": {"updated": 3}}`.
 
+### Perangkat (30, 31)
+
+- `POST /devices`: body `{"fid": "...", "platform": "android"}`. Idempoten: `200` dengan `{"data": {"registered": true}}`. Bila `fid` yang sama sudah dipakai akun lain (ganti akun di HP yang sama), baris dipindah ke akun yang login. `fid` kosong atau terlalu panjang: 422.
+- `DELETE /devices/{fid}`: `204`, aman diulang. Hanya menghapus FID milik pengguna yang login.
+
 ### Website admin (A1 sampai A15)
 
 - **A1 `GET /admin/ukm`**: daftar UKM yang dikelola pengguna (semua UKM bila superadmin), bentuk objek UKM.
@@ -688,7 +708,7 @@ Request, respons, aturan validasi, dan contoh error endpoint 19 sampai 26 ada di
 
 ## Notifikasi
 
-Server membuat baris `notifications` pada tiga kejadian, dan satu foreground service di Android mengecek `GET /notifications` tiap 30 detik lalu menampilkannya sebagai notifikasi lokal. Tidak ada Firebase. Tiap anggota menangani tipe notifikasi modulnya sendiri (Aturan Project 3f).
+Server membuat baris `notifications` pada tiga kejadian, lalu mengirimnya sebagai push lewat FCM. FCM hanya untuk notifikasi: tidak ada Firestore, Realtime Database, Firebase Auth, Storage, atau Analytics. Tiap anggota menangani tipe notifikasi modulnya sendiri (Aturan Project 3f).
 
 ### Kejadian di server
 
@@ -700,7 +720,30 @@ Server membuat baris `notifications` pada tiga kejadian, dan satu foreground ser
 
 Baris notifikasi dibuat dalam transaksi yang sama dengan aksinya, jadi tidak ada notifikasi tanpa kejadian dan sebaliknya.
 
-### Foreground service di Flutter
+### Pengiriman FCM di server
+
+1. Baris `notifications` dibuat dalam transaksi aksinya; push dikirim di luar transaksi.
+2. Pengirim berkala di dalam server (mis. tiap 15 detik, juga dipicu setelah aksi) mengambil baris dengan `created_at <= now()` dan `pushed_at IS NULL`, mengirimnya ke semua FID penerima, lalu mengisi `pushed_at`. Post terjadwal ikut terkirim saat waktu tayangnya.
+3. Pesan berisi `notification` (`title`, `body`) dan `data` (`type`, `ref_id`, `post_id`, `notification_id`); semua nilai `data` bertipe string.
+4. Jawaban `UNREGISTERED` dari FCM: hapus FID dari `device_tokens`.
+5. Kegagalan FCM tidak membatalkan aksi utama, hanya dicatat di log; `pushed_at` tetap kosong agar dicoba lagi.
+6. Penerima tanpa FID: `pushed_at` tetap diisi; notifikasinya tampil di `GET /notifications`.
+
+Service account Firebase hanya ada di server (env atau berkas di luar git). `firebase_options.dart` dan `google-services.json` tidak di-commit, dibagikan lewat jalur privat.
+
+### FCM di Flutter
+
+| Keadaan | Penanganan |
+| --- | --- |
+| Setelah login | Minta izin notifikasi (Android 13 ke atas), dengarkan `onRegistered` sebelum memanggil `register()`, kirim FID lewat `POST /devices` |
+| Logout | `DELETE /devices/{fid}` |
+| Aplikasi terbuka | FCM tidak menampilkan otomatis; tampilkan lewat notifikasi lokal atau di dalam aplikasi |
+| Latar belakang | `onMessageOpenedApp` membuka layar sesuai `type` |
+| Ditutup | `getInitialMessage()` membuka layar sesuai `type` |
+
+### Foreground service di Flutter (sementara)
+
+Tetap dipakai sampai FCM terbukti bekerja di HP saat aplikasi terbuka, di latar belakang, dan ditutup; setelah itu dilepas. Notifikasi dengan `id` yang sama dibuang agar tidak dobel.
 
 1. Setelah login berhasil, aplikasi meminta izin notifikasi (Android 13 ke atas) lalu menjalankan service. Service dihentikan saat logout.
 2. Service memanggil `GET /notifications?since=<server_time terakhir>&limit=50` tiap 30 detik. `server_time` dari `meta` disimpan di `shared_preferences` dan dipakai sebagai `since` berikutnya. Pada panggilan pertama setelah login, aplikasi memanggil `GET /notifications?limit=1` hanya untuk mengambil `meta.server_time` dan `unread_count`, tanpa menampilkan notifikasi lama, supaya tidak membanjir.
@@ -731,7 +774,7 @@ Urutan di bawah membuka jalan bagi aplikasi mobile secepat mungkin: setelah taha
 | 3 | Baca UKM dan postingan | 4, 5, 8, 9 | Modul 1 (daftar, cari, feed, detail) |
 | 4 | Like, komentar, balasan | 10 sampai 15 | Modul 2 |
 | 5 | Oprec, pendaftaran, unggah berkas per slot, ubah status oleh admin | 19 sampai 25, A12 sampai A15 | Modul 3 |
-| 6 | Notifikasi dan pembuatnya | 27, A5 (bagian notifikasi), 13, A15 | Foreground service |
+| 6 | Notifikasi, pembuatnya, dan push FCM | 27, 30, 31, A5 (bagian notifikasi), 13, A15 | Push notifikasi |
 | 7 | Follow dan feed pengikut | 6, 7, parameter `scope=following` | Modul 1 lengkap |
 | 8 | Sisi admin: profil UKM, CRUD postingan, unggah banner dan lampiran | A1 sampai A8 | Website admin |
 | 9 | Pelengkap P2 dan P3 | sisanya | Kelengkapan PRD |
