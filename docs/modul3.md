@@ -634,7 +634,7 @@ Tahap 1 sampai 3 memenuhi CRUD lengkap, notifikasi, dan fitur perangkat (file pi
 - [x] Slot berkas ditentukan admin per oprec (diputuskan 6 Nov 2026).
 - [x] Syarat dan S&K disimpan sebagai daftar di `oprec_details` (diputuskan 6 Nov 2026).
 - [x] Perubahan 6 Nov 2026 dimasukkan ke dokumen seluruh modul (DDL, ERD 3, endpoint 19 sampai 26, A5, A6, A12 sampai A14).
-- [x] Dokumen di claude.ai diperbarui mengikuti `docs/`, termasuk menggambar ulang diagram ERD (selesai 6 Nov 2026).
+- [x] Dokumen daring diperbarui mengikuti `docs/`, termasuk menggambar ulang diagram ERD (selesai 6 Nov 2026).
 - [ ] Partner backend menyetujui format field berkas `files[<required_file_id>]` dan batas ukuran request.
 - [ ] Isi tab ke-3 bottom nav: Pendaftaran Saya atau daftar oprec. Perubahannya menyentuh `home_screen.dart` milik Modul 2.
 - [ ] Desain diperbarui: field Program Studi, judul oprec di detail, keadaan tombol (ditutup, sudah mendaftar, dibatalkan), dan layar Pendaftaran Saya.
