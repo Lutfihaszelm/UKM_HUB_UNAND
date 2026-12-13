@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Status pendaftaran oprec. Sebelumnya berupa String bebas ('Menunggu'),
 /// sekarang enum agar tidak ada salah ketik dan mudah dipakai untuk notifikasi.
 /// Nama enum sama persis dengan nilai `registration_status` di server.
@@ -47,6 +49,14 @@ class StatusChange {
       changedAt: DateTime.parse(json['changed_at'] as String),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'from_status': fromStatus?.name,
+        'to_status': toStatus.name,
+        'note': note,
+        'changed_by': changedBy,
+        'changed_at': changedAt.toUtc().toIso8601String(),
+      };
 }
 
 /// Satu berkas yang sudah dikirim untuk satu slot [RequiredFile].
@@ -73,6 +83,14 @@ class RegistrationFile {
         sizeBytes: json['size_bytes'] as int,
         mime: json['mime'] as String,
       );
+
+  Map<String, dynamic> toJson() => {
+        'required_file_id': requiredFileId,
+        'label': label,
+        'name': name,
+        'size_bytes': sizeBytes,
+        'mime': mime,
+      };
 }
 
 /// Ringkasan postingan oprec yang ikut dikirim `GET /registrations` dan
@@ -102,6 +120,14 @@ class RegistrationPost {
         logoUrl: json['logo_url'] as String?,
         closeAt: DateTime.parse(json['close_at'] as String),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'ukm_name': ukmName,
+        'logo_url': logoUrl,
+        'close_at': closeAt.toUtc().toIso8601String(),
+      };
 }
 
 class Registration {
@@ -171,6 +197,58 @@ class Registration {
           .map((e) => StatusChange.fromJson(e as Map<String, dynamic>))
           .toList(),
       post: post == null ? null : RegistrationPost.fromJson(post),
+    );
+  }
+
+  /// Satu baris tabel SQLite `registrations` (cache offline). Kolom biasa
+  /// untuk yang dipakai menyaring dan mengurutkan; berkas, riwayat status, dan
+  /// ringkasan postingan disimpan sebagai teks JSON.
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'post_id': postId,
+        'full_name': name,
+        'nim': nim,
+        'prodi': prodi,
+        'whatsapp': whatsapp,
+        'motivation': motivation,
+        'status': status.name,
+        'can_modify': canModify ? 1 : 0,
+        'submitted_at': createdAt.toUtc().millisecondsSinceEpoch,
+        'updated_at': updatedAt.toUtc().millisecondsSinceEpoch,
+        'cancelled_at': cancelledAt?.toUtc().millisecondsSinceEpoch,
+        'files': jsonEncode(files.map((f) => f.toJson()).toList()),
+        'history': jsonEncode(history.map((h) => h.toJson()).toList()),
+        'post': post == null ? null : jsonEncode(post!.toJson()),
+      };
+
+  /// Kebalikan [toMap]: membangun ulang objek dari satu baris SQLite.
+  factory Registration.fromMap(Map<String, Object?> map) {
+    DateTime time(Object? ms) =>
+        DateTime.fromMillisecondsSinceEpoch(ms! as int, isUtc: true);
+    final post = map['post'] as String?;
+    return Registration(
+      id: map['id']! as String,
+      postId: map['post_id']! as String,
+      name: map['full_name']! as String,
+      nim: map['nim']! as String,
+      prodi: map['prodi']! as String,
+      whatsapp: map['whatsapp']! as String,
+      motivation: map['motivation']! as String,
+      status: RegistrationStatus.fromServer(map['status']! as String),
+      canModify: map['can_modify'] == 1,
+      createdAt: time(map['submitted_at']),
+      updatedAt: time(map['updated_at']),
+      cancelledAt:
+          map['cancelled_at'] == null ? null : time(map['cancelled_at']),
+      files: (jsonDecode(map['files']! as String) as List)
+          .map((e) => RegistrationFile.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      history: (jsonDecode(map['history']! as String) as List)
+          .map((e) => StatusChange.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      post: post == null
+          ? null
+          : RegistrationPost.fromJson(jsonDecode(post) as Map<String, dynamic>),
     );
   }
 

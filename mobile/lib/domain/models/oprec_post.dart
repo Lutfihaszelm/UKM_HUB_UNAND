@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Jenis berkas yang diterima satu slot unggah.
 enum FileAccept {
   image(['jpg', 'jpeg', 'png'], 'JPG atau PNG'),
@@ -38,6 +40,13 @@ class RequiredFile {
         accept: FileAccept.fromServer(json['accept'] as String),
         isRequired: json['is_required'] as bool,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'label': label,
+        'accept': accept.name,
+        'is_required': isRequired,
+      };
 }
 
 class OprecPost {
@@ -87,6 +96,43 @@ class OprecPost {
       terms: (json['terms'] as List? ?? const []).cast<String>(),
     );
   }
+
+  /// Satu baris tabel SQLite `oprec_posts` (cache offline). Tanggal disimpan
+  /// sebagai milidetik UTC supaya bisa dibandingkan di query; daftar
+  /// bersarang disimpan sebagai teks JSON karena SQLite tidak punya array.
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'ukm_name': ukmName,
+        'title': title,
+        'description': description,
+        'close_at': closeDate.toUtc().millisecondsSinceEpoch,
+        'logo_url': logoUKM,
+        'poster_url': posterAsset,
+        'requirements': jsonEncode(requirements),
+        'required_files':
+            jsonEncode(requiredFiles.map((f) => f.toJson()).toList()),
+        'terms': jsonEncode(terms),
+      };
+
+  /// Kebalikan [toMap]: membangun ulang objek dari satu baris SQLite.
+  factory OprecPost.fromMap(Map<String, Object?> map) => OprecPost(
+        id: map['id']! as String,
+        ukmName: map['ukm_name']! as String,
+        title: map['title']! as String,
+        description: map['description']! as String,
+        closeDate: DateTime.fromMillisecondsSinceEpoch(
+          map['close_at']! as int,
+          isUtc: true,
+        ).toLocal(),
+        logoUKM: map['logo_url'] as String?,
+        posterAsset: map['poster_url'] as String?,
+        requirements:
+            (jsonDecode(map['requirements']! as String) as List).cast<String>(),
+        requiredFiles: (jsonDecode(map['required_files']! as String) as List)
+            .map((e) => RequiredFile.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        terms: (jsonDecode(map['terms']! as String) as List).cast<String>(),
+      );
 
   bool get isClosed => DateTime.now().isAfter(closeDate);
 }

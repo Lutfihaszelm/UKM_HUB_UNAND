@@ -1,14 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/domain/models/oprec_post.dart';
+import 'package:ukm_hub/data/repositories/cached_oprec_repository.dart';
 import 'package:ukm_hub/data/repositories/remote_oprec_repository.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
+import 'package:ukm_hub/data/services/oprec_database.dart';
+import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 
-/// Repository Modul 3 untuk seluruh aplikasi: server (`/api/v1`). Test
-/// menimpanya dengan `FakeOprecRepository` lewat `overrideWithValue`.
+/// Repository Modul 3 untuk seluruh aplikasi: server (`/api/v1`) dengan cache
+/// offline SQLite ([CachedOprecRepository]). Test menimpanya dengan
+/// `FakeOprecRepository` lewat `overrideWithValue`.
 final oprecRepositoryProvider = Provider<OprecRepository>(
-    (ref) => RemoteOprecRepository(ApiClient()));
+  (ref) => CachedOprecRepository(
+    remote: RemoteOprecRepository(ApiClient()),
+    database: OprecDatabase.instance,
+    currentUserId: () => StorageService.instance.userJson?['id']?.toString(),
+    onSourceChanged: (cachedAt) =>
+        ref.read(oprecOfflineProvider.notifier).set(cachedAt),
+  ),
+);
+
+/// Null bila data Modul 3 terakhir berhasil diambil dari server; berisi waktu
+/// data tersimpan bila sedang memakai cache SQLite karena HP offline.
+final oprecOfflineProvider = NotifierProvider<OprecOfflineNotifier, DateTime?>(
+  OprecOfflineNotifier.new,
+);
+
+class OprecOfflineNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void set(DateTime? cachedAt) => state = cachedAt;
+}
 
 /// Oprec yang masih dibuka, untuk kartu di Home.
 final openOprecPostsProvider = FutureProvider.autoDispose<List<OprecPost>>(
