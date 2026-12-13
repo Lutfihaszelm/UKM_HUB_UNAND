@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
+import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/jelajahi_ukm_provider.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/notification_provider.dart';
 import 'package:ukm_hub/domain/models/ukm.dart';
@@ -13,7 +14,9 @@ import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_card.dart';
 /// Tampilan mengikuti desain Figma terbaru: hero hijau dengan palm, pill
 /// profil, kartu UKM ringkas, dan search bar di bagian bawah.
 class JelajahiUkmScreen extends ConsumerStatefulWidget {
-  const JelajahiUkmScreen({super.key});
+  const JelajahiUkmScreen({super.key, this.onProfileTap});
+
+  final VoidCallback? onProfileTap;
 
   @override
   ConsumerState<JelajahiUkmScreen> createState() => _JelajahiUkmScreenState();
@@ -58,8 +61,8 @@ class _JelajahiUkmScreenState extends ConsumerState<JelajahiUkmScreen> {
                         children: [
                           _HeroHeader(
                             name: displayName,
-                            initial: _avatarInitial(displayName),
-                            onProfileTap: () => _showQuickMenu(unreadCount),
+                            onProfileTap: widget.onProfileTap ??
+                                () => _showQuickMenu(unreadCount),
                           ),
                           Expanded(
                             child: RefreshIndicator(
@@ -160,22 +163,14 @@ class _JelajahiUkmScreenState extends ConsumerState<JelajahiUkmScreen> {
 
   String _displayName() {
     try {
-      final name = StorageService.instance.username.trim();
-      if (name.isNotEmpty && name != 'Pengguna') return name;
+      final name = StorageService.instance.displayName.trim();
+      if (name.isNotEmpty) {
+        return name[0].toUpperCase() + name.substring(1);
+      }
     } catch (_) {
       // StorageService belum diinisialisasi (mis. widget test).
     }
-    return 'Londri';
-  }
-
-  String _avatarInitial(String name) {
-    try {
-      final initial = StorageService.instance.avatarInitial.trim();
-      if (initial.isNotEmpty && initial != 'U') return initial;
-    } catch (_) {
-      // StorageService belum diinisialisasi (mis. widget test).
-    }
-    return name.isNotEmpty ? name[0].toUpperCase() : 'L';
+    return 'You';
   }
 
   Future<void> _showQuickMenu(int unreadCount) async {
@@ -377,12 +372,10 @@ class _HeroBackground extends StatelessWidget {
 class _HeroHeader extends StatelessWidget {
   const _HeroHeader({
     required this.name,
-    required this.initial,
     required this.onProfileTap,
   });
 
   final String name;
-  final String initial;
   final VoidCallback onProfileTap;
 
   @override
@@ -419,7 +412,7 @@ class _HeroHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _ProfilePill(name: name, initial: initial, onTap: onProfileTap),
+          _ProfilePill(name: name, onTap: onProfileTap),
         ],
       ),
     );
@@ -429,58 +422,50 @@ class _HeroHeader extends StatelessWidget {
 class _ProfilePill extends StatelessWidget {
   const _ProfilePill({
     required this.name,
-    required this.initial,
     required this.onTap,
   });
 
   final String name;
-  final String initial;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0B0F0D),
-      borderRadius: BorderRadius.circular(22),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(11, 5, 5, 5),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 88),
+                constraints: const BoxConstraints(maxWidth: 100),
                 child: Text(
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
                     color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 7),
-              Container(
-                width: 24,
-                height: 24,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF2C6E49),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              const ProfileAvatar(radius: 12),
             ],
           ),
         ),

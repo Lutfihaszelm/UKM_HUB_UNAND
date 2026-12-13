@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -50,31 +48,78 @@ class _UkmDetailScreenState extends ConsumerState<UkmDetailScreen> {
           children: [
             CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(child: _HeroBackdrop(ukm: ukm)),
                 SliverToBoxAdapter(
-                  child: Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(40),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: _HeroBackdrop(ukm: ukm),
                       ),
-                    ),
-                    child: Column(
-                      children: [
-                        _ProfileHeader(
-                          ukm: ukm,
-                          followerCount: followerCount,
-                          tabIndex: _tabIndex,
-                          onTabChanged: (index) =>
-                              setState(() => _tabIndex = index),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.paddingOf(context).top + 148,
+                          ),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.only(top: 56),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(36),
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                _ProfileHeader(
+                                  ukm: ukm,
+                                  followerCount: followerCount,
+                                  tabIndex: _tabIndex,
+                                  onTabChanged: (index) =>
+                                      setState(() => _tabIndex = index),
+                                ),
+                                _tabIndex == 0
+                                    ? _DescriptionTab(ukm: ukm)
+                                    : _PostsTab(ukm: ukm),
+                                const SizedBox(height: 28),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        top: MediaQuery.paddingOf(context).top + 98,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: UkmLogoView(
+                              logoUrl: ukm.logoUrl,
+                              fallbackIcon: ukm.icon,
+                              color: ukm.color,
+                              size: 88,
+                              borderRadius: 14,
+                            ),
+                          ),
                         ),
-                        _tabIndex == 0
-                            ? _DescriptionTab(ukm: ukm)
-                            : _PostsTab(ukm: ukm),
-                        const SizedBox(height: 28),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -118,55 +163,59 @@ class _HeroBackdrop extends StatelessWidget {
     final banner = ukm.bannerUrl?.trim();
 
     return SizedBox(
-      height: topPadding + 148,
+      height: topPadding + 188,
       width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-            child: Transform.scale(
-              scale: 1.12,
-              child: AppImage(
-                path: (banner == null || banner.isEmpty)
-                    ? _fallbackImage
-                    : banner,
-                fallback: const ColoredBox(color: Color(0xFF14251B)),
-              ),
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AppImage(
+              path: (banner == null || banner.isEmpty)
+                  ? _fallbackImage
+                  : banner,
+              fit: BoxFit.cover,
+              fallback: const ColoredBox(color: Color(0xFF14251B)),
             ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0, 0.55, 1],
-                colors: [
-                  Color(0xCC0B1710),
-                  Color(0xA614251B),
-                  Color(0xFF14251B),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: topPadding + 16,
-            left: 0,
-            right: 0,
-            child: const Center(
-              child: Text(
-                'Profil UKM',
-                style: TextStyle(
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                  color: Color(0xFFDCEBE1),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0, 0.45, 1],
+                  colors: [
+                    Color(0x66000000),
+                    Color(0x0D000000),
+                    Color(0x33000000),
+                  ],
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              top: topPadding + 16,
+              left: 0,
+              right: 0,
+              child: const Center(
+                child: Text(
+                  'Profil UKM',
+                  style: TextStyle(
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: Colors.white,
+                    shadows: [
+                      Shadow(
+                        color: Color(0x80000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -190,33 +239,6 @@ class _ProfileHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Logo menjorok ke area gelap di atas lembar putih.
-        Transform.translate(
-          offset: const Offset(0, -26),
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: UkmLogoView(
-                logoUrl: ukm.logoUrl,
-                fallbackIcon: ukm.icon,
-                color: ukm.color,
-                size: 84,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
         Text(
           ukm.name,
           textAlign: TextAlign.center,

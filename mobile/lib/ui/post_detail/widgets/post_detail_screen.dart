@@ -3,6 +3,7 @@ import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/domain/models/campus_post.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
+import 'package:ukm_hub/ui/post_detail/widgets/post_share_sheet.dart';
 
 /// Halaman Detail Postingan (Post Detail Screen) untuk aplikasi "UKM Hub Unand".
 ///
@@ -407,96 +408,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   void _showShareModal() {
-    final shareApps = [
-      {'name': 'WhatsApp', 'icon': Icons.chat_bubble_outline_rounded, 'color': const Color(0xFF25D366), 'bg': const Color(0xFFE8F5E9)},
-      {'name': 'Instagram', 'icon': Icons.camera_alt_outlined, 'color': const Color(0xFFE1306C), 'bg': const Color(0xFFFCE4EC)},
-      {'name': 'Facebook', 'icon': Icons.facebook, 'color': const Color(0xFF1877F2), 'bg': const Color(0xFFE3F2FD)},
-      {'name': 'TikTok', 'icon': Icons.music_note_rounded, 'color': const Color(0xFF000000), 'bg': const Color(0xFFF1F5F9)},
-      {'name': 'Salin Tautan', 'icon': Icons.link_rounded, 'color': const Color(0xFF1B5E3C), 'bg': const Color(0xFFE8F5E9)},
-      {'name': 'Lainnya...', 'icon': Icons.more_horiz_rounded, 'color': const Color(0xFF64748B), 'bg': const Color(0xFFF1F5F9)},
-    ];
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Bagikan Postingan Ini',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                ),
-                const SizedBox(height: 4),
-                const Text('Pilih media sosial tujuan:', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                const SizedBox(height: 20),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: shareApps.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 1.15,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemBuilder: (context, idx) {
-                    final app = shareApps[idx];
-                    return InkWell(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        _showSuccessDialog('Postingan berhasil dibagikan ke ${app['name']}!');
-                      },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CircleAvatar(
-                              radius: 20,
-                              backgroundColor: app['bg'] as Color,
-                              child: Icon(app['icon'] as IconData, color: app['color'] as Color, size: 22),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              app['name'] as String,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      },
+    showPostShareSheet(
+      context,
+      postId: _postId,
+      title: _post?.title ?? 'Postingan UKM Hub Unand',
+      description: _post?.description ?? '',
+      authorName: _post?.authorName ?? 'UKM Hub Unand',
     );
   }
 

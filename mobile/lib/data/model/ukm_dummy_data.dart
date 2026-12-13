@@ -19,6 +19,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'gentaandalas@unand.ac.id',
     instagram: '@gentaandalas',
     email: 'gentaandalas@unand.ac.id',
+    logoUrl: 'assets/images/ukpm_genta.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/ukm genta andalas unand.jpg',
     followerCount: 1240,
   ),
   Ukm(
@@ -33,6 +35,8 @@ const List<Ukm> _rawDummyUkmList = [
     instagram: '@ukmseni.unand',
     email: 'ukmseni@unand.ac.id',
     website: 'https://ukmseni.unand.ac.id',
+    logoUrl: 'assets/images/ukmseni.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/ukm seni unand.jpg',
     followerCount: 980,
     hasOpenOprec: true,
   ),
@@ -46,6 +50,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'fkrabbani@unand.ac.id',
     instagram: '@fkrabbani.unand',
     email: 'fkrabbani@unand.ac.id',
+    logoUrl: 'assets/images/fkirabbani.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/fki rabbani uannd.jpg',
     followerCount: 1560,
   ),
   Ukm(
@@ -58,6 +64,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'uko@unand.ac.id',
     instagram: '@uko.unand',
     email: 'uko@unand.ac.id',
+    logoUrl: 'assets/images/uko.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/uko unand.jpg',
     followerCount: 2100,
   ),
   Ukm(
@@ -72,6 +80,7 @@ const List<Ukm> _rawDummyUkmList = [
     email: 'aiesec@unand.ac.id',
     website: 'https://aiesec.org',
     logoUrl: 'assets/images/Logo_AIESEC.png',
+    bannerUrl: 'assets/images/fotoaiesec.jpg',
     followerCount: 3200,
     hasOpenOprec: true,
     followedByMe: true,
@@ -87,6 +96,8 @@ const List<Ukm> _rawDummyUkmList = [
     instagram: '@mapala.unand',
     email: 'mapala@unand.ac.id',
     website: 'https://mapalaunand.org',
+    logoUrl: 'assets/images/mapalalogo.png',
+    bannerUrl: 'assets/images/mapala.jpeg',
     followerCount: 870,
   ),
   Ukm(
@@ -100,6 +111,8 @@ const List<Ukm> _rawDummyUkmList = [
     instagram: '@neotelemetri',
     email: 'neotelemetri@unand.ac.id',
     website: 'https://neotelemetri.com',
+    logoUrl: 'assets/images/logoneo.png',
+    bannerUrl: 'assets/images/firetech.jpeg',
     followerCount: 2450,
     hasOpenOprec: true,
     followedByMe: true,
@@ -114,6 +127,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'pandekar@unand.ac.id',
     instagram: '@pandekar.unand',
     email: 'pandekar@unand.ac.id',
+    logoUrl: 'assets/images/pandekar.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/pandekar uannd.jpg',
     followerCount: 640,
   ),
   Ukm(
@@ -126,6 +141,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'ukmphp@unand.ac.id',
     instagram: '@ukmphp.unand',
     email: 'ukmphp@unand.ac.id',
+    logoUrl: 'assets/images/php.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/php unand.jpg',
     followerCount: 720,
   ),
   Ukm(
@@ -138,6 +155,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'ksr@unand.ac.id',
     instagram: '@ksrpmi.unand',
     email: 'ksr@unand.ac.id',
+    logoUrl: 'assets/images/pmi.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/pmi unand.jpg',
     followerCount: 1100,
   ),
   Ukm(
@@ -150,6 +169,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'kopma@unand.ac.id',
     instagram: '@kopma.unand',
     email: 'kopma@unand.ac.id',
+    logoUrl: 'assets/images/kopma.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/kopma unand.jpg',
     followerCount: 540,
   ),
   Ukm(
@@ -162,6 +183,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'sinematografi@unand.ac.id',
     instagram: '@andalassinematografi',
     email: 'sinematografi@unand.ac.id',
+    logoUrl: 'assets/images/andalassinemalogo.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/andalas sinematografi.jpg',
     followerCount: 780,
     hasOpenOprec: true,
   ),
@@ -175,6 +198,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'penalaran@unand.ac.id',
     instagram: '@ukmpenalaran',
     email: 'penalaran@unand.ac.id',
+    logoUrl: 'assets/images/penalaran.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/ukm penalaran uannd.jpg',
     followerCount: 960,
   ),
   Ukm(
@@ -187,6 +212,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'ukmpika@unand.ac.id',
     instagram: '@ukmpika.unand',
     email: 'ukmpika@unand.ac.id',
+    logoUrl: 'assets/images/pika.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/pika unand.jpg',
     followerCount: 830,
   ),
   Ukm(
@@ -199,6 +226,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'pikmag@unand.ac.id',
     instagram: '@pikmag.unand',
     email: 'pikmag@unand.ac.id',
+    logoUrl: 'assets/images/pikmag.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/pikmag unand.jpg',
     followerCount: 410,
   ),
   Ukm(
@@ -211,6 +240,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'hipmi@unand.ac.id',
     instagram: '@hipmi.unand',
     email: 'hipmi@unand.ac.id',
+    logoUrl: 'assets/images/hipmi.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/hipmi pt unand.jpg',
     followerCount: 390,
   ),
   Ukm(
@@ -223,6 +254,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'kosbema@unand.ac.id',
     instagram: '@kosbema.unand',
     email: 'kosbema@unand.ac.id',
+    logoUrl: 'assets/images/kosbema.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/kosbema unand.jpg',
     followerCount: 360,
   ),
   Ukm(
@@ -235,6 +268,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'ads@unand.ac.id',
     instagram: '@ads.unand',
     email: 'ads@unand.ac.id',
+    logoUrl: 'assets/images/adslogo.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/ads.jpg',
     followerCount: 690,
   ),
   Ukm(
@@ -248,6 +283,8 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'pramuka@unand.ac.id',
     instagram: '@racana.swarnadwipa',
     email: 'pramuka@unand.ac.id',
+    logoUrl: 'assets/images/pramuka.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/pramuka uandn.jpg',
     followerCount: 1020,
   ),
   Ukm(
@@ -260,13 +297,31 @@ const List<Ukm> _rawDummyUkmList = [
     contact: 'menwa@unand.ac.id',
     instagram: '@menwa.unand',
     email: 'menwa@unand.ac.id',
+    logoUrl: 'assets/images/menwa.png',
+    bannerUrl: 'assets/images/foto latar belakang ukm/menwa unand.jpg',
     followerCount: 750,
+  ),
+  Ukm(
+    id: 'ukm-21',
+    name: 'BEM KM UNAND',
+    description:
+        'Badan Eksekutif Mahasiswa Keluarga Mahasiswa Universitas Andalas.',
+    icon: Icons.account_balance_rounded,
+    color: Color(0xFF2C6E49),
+    category: 'Pemerintahan Mahasiswa',
+    contact: 'bemkm@unand.ac.id',
+    instagram: '@bemkmunand',
+    email: 'bemkm@unand.ac.id',
+    website: 'https://bem.km.unand.ac.id',
+    logoUrl: 'assets/images/bemkm.png',
+    bannerUrl: 'assets/images/bemkm.jpg',
+    followerCount: 4120,
   ),
 ];
 
-/// Urutan tampilan awal mengikuti desain Figma: AIESEC, Neo Telemetri, lalu
-/// MAPALA. Data tetap 20 UKM; tiga kartu ini hanya dipindahkan ke depan.
-const List<String> _featuredUkmIds = ['ukm-05', 'ukm-07', 'ukm-06'];
+/// Urutan tampilan awal mengikuti desain Figma: AIESEC, Neo Telemetri,
+/// MAPALA, lalu BEM KM UNAND di bagian atas.
+const List<String> _featuredUkmIds = ['ukm-05', 'ukm-07', 'ukm-06', 'ukm-21'];
 
 /// Daftar final yang dipakai aplikasi. Sejarah dibangun otomatis agar semua
 /// profil punya section "Sejarah" tanpa mengulang teks panjang di setiap data.

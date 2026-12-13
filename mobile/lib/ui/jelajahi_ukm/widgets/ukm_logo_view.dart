@@ -12,12 +12,14 @@ class UkmLogoView extends StatelessWidget {
     required this.fallbackIcon,
     required this.color,
     this.size = 56,
+    this.borderRadius,
   });
 
   final String? logoUrl;
   final IconData fallbackIcon;
   final Color color;
   final double size;
+  final double? borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -27,16 +29,27 @@ class UkmLogoView extends StatelessWidget {
       child: Icon(fallbackIcon, color: color, size: size * 0.48),
     );
 
+    final hasLogo = logoUrl != null && logoUrl!.trim().isNotEmpty;
+
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.28),
+        borderRadius: BorderRadius.circular(borderRadius ?? size * 0.28),
         border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: AppImage(path: logoUrl, fit: BoxFit.cover, fallback: fallback),
+      child: hasLogo
+          ? Padding(
+              padding: EdgeInsets.all(size * 0.08),
+              child: AppImage(
+                path: logoUrl,
+                fit: BoxFit.contain,
+                fallback: fallback,
+              ),
+            )
+          : fallback,
     );
   }
 }

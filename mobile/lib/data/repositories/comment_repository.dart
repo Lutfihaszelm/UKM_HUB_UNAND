@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/data/services/api_client.dart';
@@ -33,6 +35,9 @@ class CommentRepository {
   Future<void> setLike(String id, bool liked) => liked
       ? _client.putJson('/comments/$id/like')
       : _client.deleteJson('/comments/$id/like');
+
+  Future<void> report(String id, {String reason = 'lainnya'}) =>
+      _client.postJson('/comments/$id/report', data: {'reason': reason});
 }
 
 final commentRepositoryProvider = Provider(
@@ -43,3 +48,42 @@ final commentsProvider = FutureProvider.autoDispose
     .family<List<Comment>, String>(
       (ref, postId) => ref.watch(commentRepositoryProvider).fetch(postId),
     );
+
+/// Stream controller siaran per postingan agar `CommentSection` memakai `StreamBuilder`.
+class CommentStreamHub {
+  CommentStreamHub._();
+
+  static final CommentStreamHub instance = CommentStreamHub._();
+
+  final Map<String, StreamController<List<Comment>>> _controllers = {};
+  final Map<String, List<Comment>> _latest = {};
+
+  List<Comment>? latest(String postId) => _latest[postId];
+
+  Stream<List<Comment>> watch(CommentRepository repository, String postId) {
+    final controller = _controllers.putIfAbsent(
+      postId,
+      () => StreamController<List<Comment>>.broadcast(),
+    );
+    refresh(repository, postId);
+    return controller.stream;
+  }
+
+  Future<void> refresh(CommentRepository repository, String postId) async {
+    final controller = _controllers.putIfAbsent(
+      postId,
+      () => StreamController<List<Comment>>.broadcast(),
+    );
+    try {
+      final comments = await repository.fetch(postId);
+      _latest[postId] = comments;
+      if (!controller.isClosed) {
+        controller.add(comments);
+      }
+    } catch (e, st) {
+      if (!controller.isClosed) {
+        controller.addError(e, st);
+      }
+    }
+  }
+}

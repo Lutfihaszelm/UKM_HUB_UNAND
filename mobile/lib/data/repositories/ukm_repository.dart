@@ -46,14 +46,43 @@ class RemoteUkmRepository implements UkmRepository {
     );
     final rawList = body['data'];
     if (rawList is! List) return const <Ukm>[];
-    return rawList
+    final items = rawList
         .whereType<Map>()
         .map((m) => _enrichWithMetadata(Ukm.fromJson(Map<String, dynamic>.from(m))))
-        .toList(growable: false);
+        .toList();
+
+    // Tambahkan BEM KM UNAND bila server belum menyediakannya di seed database.
+    final hasBemKm = items.any((u) => u.name.toLowerCase().contains('bem km'));
+    if (!hasBemKm && !onlyFollowed) {
+      final bemKm = kDummyUkmList.firstWhere(
+        (u) => u.id == 'ukm-21',
+        orElse: () => const Ukm(
+          id: 'ukm-21',
+          name: 'BEM KM UNAND',
+          description:
+              'Badan Eksekutif Mahasiswa Keluarga Mahasiswa Universitas Andalas.',
+          logoUrl: 'assets/images/bemkm.png',
+          bannerUrl: 'assets/images/bemkm.jpg',
+        ),
+      );
+      final q = trimmed?.toLowerCase() ?? '';
+      final matchesQuery = q.isEmpty ||
+          bemKm.name.toLowerCase().contains(q) ||
+          bemKm.description.toLowerCase().contains(q);
+      if (matchesQuery) {
+        final insertIdx = items.length >= 3 ? 3 : items.length;
+        items.insert(insertIdx, bemKm);
+      }
+    }
+
+    return items;
   }
 
   @override
   Future<Ukm> fetchUkmById(String id) async {
+    if (id == 'ukm-21') {
+      return kDummyUkmList.firstWhere((u) => u.id == 'ukm-21');
+    }
     final body = await _client.getJson('/ukm/$id');
     final raw = body['data'];
     final map = raw is Map<String, dynamic>
@@ -64,6 +93,13 @@ class RemoteUkmRepository implements UkmRepository {
 
   @override
   Future<FollowResult> follow(String id) async {
+    if (id == 'ukm-21') {
+      final bemKm = kDummyUkmList.firstWhere((u) => u.id == 'ukm-21');
+      return FollowResult(
+        followed: true,
+        followerCount: bemKm.followerCount + 1,
+      );
+    }
     final body = await _client.putJson('/ukm/$id/follow');
     final raw = body['data'];
     final map = raw is Map<String, dynamic>
@@ -74,6 +110,13 @@ class RemoteUkmRepository implements UkmRepository {
 
   @override
   Future<FollowResult> unfollow(String id) async {
+    if (id == 'ukm-21') {
+      final bemKm = kDummyUkmList.firstWhere((u) => u.id == 'ukm-21');
+      return FollowResult(
+        followed: false,
+        followerCount: bemKm.followerCount,
+      );
+    }
     final body = await _client.deleteJson('/ukm/$id/follow');
     final raw = body['data'];
     final map = raw is Map<String, dynamic>
