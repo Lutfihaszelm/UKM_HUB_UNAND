@@ -31,7 +31,7 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
   }
 
   const userRes = await db.query(
-    `SELECT id, trim(nim) AS nim, nama, email, no_hp, is_superadmin
+    `SELECT id, trim(nim) AS nim, nama, email, no_hp, avatar_url, is_superadmin
      FROM users
      WHERE id = $1`,
     [payload.sub]

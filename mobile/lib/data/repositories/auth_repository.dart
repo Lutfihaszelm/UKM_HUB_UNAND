@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
+
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/user.dart';
@@ -45,6 +48,12 @@ abstract class AuthRepository {
   });
 
   Future<User> fetchMe();
+
+  /// Mengganti foto profil (`PUT /me/avatar`, multipart field `avatar`).
+  Future<User> uploadAvatar(XFile photo);
+
+  /// Menghapus foto profil (`DELETE /me/avatar`).
+  Future<User> deleteAvatar();
 
   Future<void> logout();
 }
@@ -99,8 +108,26 @@ class RemoteAuthRepository implements AuthRepository {
   @override
   Future<User> fetchMe() async {
     final body = await _client.getJson('/me');
-    final data = _extractDataMap(body);
-    final user = User.fromJson(data);
+    return _persistUser(User.fromJson(_extractDataMap(body)));
+  }
+
+  @override
+  Future<User> uploadAvatar(XFile photo) async {
+    final form = FormData.fromMap({
+      'avatar': await MultipartFile.fromFile(photo.path, filename: photo.name),
+    });
+    final body = await _client.putJson('/me/avatar', data: form);
+    return _persistUser(User.fromJson(_extractDataMap(body)));
+  }
+
+  @override
+  Future<User> deleteAvatar() async {
+    final body = await _client.deleteJson('/me/avatar');
+    return _persistUser(User.fromJson(_extractDataMap(body)));
+  }
+
+  /// Menyimpan profil terbaru ke sesi lokal, token tetap yang lama.
+  Future<User> _persistUser(User user) async {
     final initial = user.nama.trim().isNotEmpty
         ? user.nama.trim()[0].toUpperCase()
         : 'U';

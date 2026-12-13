@@ -31,6 +31,7 @@ class User {
     required this.nim,
     required this.email,
     required this.noHp,
+    this.avatarUrl,
     this.isSuperadmin = false,
     this.managedUkm = const [],
   });
@@ -40,6 +41,9 @@ class User {
   final String nim;
   final String email;
   final String noHp;
+
+  /// URL foto profil dari server, atau null bila belum ada (tampil inisial).
+  final String? avatarUrl;
   final bool isSuperadmin;
   final List<ManagedUkmRef> managedUkm;
 
@@ -51,6 +55,7 @@ class User {
       nim: (json['nim'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       noHp: (json['no_hp'] ?? '').toString(),
+      avatarUrl: _nonEmpty(json['avatar_url']),
       isSuperadmin: json['is_superadmin'] as bool? ?? false,
       managedUkm: rawManaged is List
           ? rawManaged
@@ -68,8 +73,14 @@ class User {
       'nim': nim,
       'email': email,
       'no_hp': noHp,
+      'avatar_url': avatarUrl,
       'is_superadmin': isSuperadmin,
       'managed_ukm': managedUkm.map((m) => m.toJson()).toList(),
     };
+  }
+
+  static String? _nonEmpty(Object? value) {
+    final text = value?.toString().trim();
+    return (text == null || text.isEmpty) ? null : text;
   }
 }
