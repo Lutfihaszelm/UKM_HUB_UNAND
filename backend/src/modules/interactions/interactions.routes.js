@@ -8,6 +8,7 @@ const {
   parsePagination,
   isUuid,
   charLength,
+  buildPublicUrl,
 } = require('../../utils/response');
 const { requireAuth } = require('../../middlewares/auth.middleware');
 
@@ -24,7 +25,7 @@ const VALID_REPORT_REASONS = new Set([
  * Mengambil satu komentar lengkap (baik komentar induk maupun balasan)
  * sesuai bentuk Objek Comment pada docs/api-contract.md.
  */
-async function fetchSingleComment(commentId, currentUserId, client = db) {
+async function fetchSingleComment(commentId, currentUserId, client = db, req = null) {
   const res = await client.query(
     `SELECT
        c.id,
@@ -36,7 +37,9 @@ async function fetchSingleComment(commentId, currentUserId, client = db) {
        c.edited_at,
        c.created_at,
        u.nama AS author_nama,
+       u.avatar_url AS author_avatar_url,
        uk.name AS ukm_name,
+       uk.logo_url AS ukm_logo_url,
        EXISTS (
          SELECT 1 FROM ukm_admins ua
          WHERE ua.user_id = c.user_id AND ua.ukm_id = p.ukm_id
@@ -81,12 +84,14 @@ async function fetchSingleComment(commentId, currentUserId, client = db) {
     };
   }
 
+  const rawAvatar = row.is_organizer ? row.ukm_logo_url : row.author_avatar_url;
   const base = {
     id: row.id,
     post_id: row.post_id,
     author: {
       id: row.user_id,
       display_name: displayName,
+      avatar_url: req ? buildPublicUrl(req, rawAvatar) : (rawAvatar || null),
       is_organizer: Boolean(row.is_organizer),
     },
     content: row.content,
@@ -112,7 +117,9 @@ async function fetchSingleComment(commentId, currentUserId, client = db) {
          c.edited_at,
          c.created_at,
          u.nama AS author_nama,
+         u.avatar_url AS author_avatar_url,
          uk.name AS ukm_name,
+         uk.logo_url AS ukm_logo_url,
          EXISTS (
            SELECT 1 FROM ukm_admins ua
            WHERE ua.user_id = c.user_id AND ua.ukm_id = p.ukm_id
@@ -141,29 +148,33 @@ async function fetchSingleComment(commentId, currentUserId, client = db) {
       [row.id, currentUserId]
     );
 
-    const replies = repliesRes.rows.map((r) => ({
-      id: r.id,
-      author: {
-        id: r.user_id,
-        display_name: r.is_organizer ? r.ukm_name : r.author_nama,
-        is_organizer: Boolean(r.is_organizer),
-      },
-      content: r.content,
-      parent_id: r.parent_id,
-      reply_to: r.target_comment_id
-        ? {
-            id: r.target_comment_id,
-            display_name: r.target_is_organizer
-              ? r.ukm_name
-              : r.target_author_nama,
-          }
-        : null,
-      like_count: Number(r.like_count) || 0,
-      liked_by_me: Boolean(r.liked_by_me),
-      is_mine: r.user_id === currentUserId,
-      edited_at: r.edited_at || null,
-      created_at: r.created_at,
-    }));
+    const replies = repliesRes.rows.map((r) => {
+      const replyAvatar = r.is_organizer ? r.ukm_logo_url : r.author_avatar_url;
+      return {
+        id: r.id,
+        author: {
+          id: r.user_id,
+          display_name: r.is_organizer ? r.ukm_name : r.author_nama,
+          avatar_url: req ? buildPublicUrl(req, replyAvatar) : (replyAvatar || null),
+          is_organizer: Boolean(r.is_organizer),
+        },
+        content: r.content,
+        parent_id: r.parent_id,
+        reply_to: r.target_comment_id
+          ? {
+              id: r.target_comment_id,
+              display_name: r.target_is_organizer
+                ? r.ukm_name
+                : r.target_author_nama,
+            }
+          : null,
+        like_count: Number(r.like_count) || 0,
+        liked_by_me: Boolean(r.liked_by_me),
+        is_mine: r.user_id === currentUserId,
+        edited_at: r.edited_at || null,
+        created_at: r.created_at,
+      };
+    });
 
     base.reply_count = replies.length;
     base.replies = replies;
@@ -252,7 +263,7 @@ router.get(
     if (!isUuid(postId)) throw Errors.notFound();
 
     const postRes = await db.query(
-      `SELECT p.id, p.ukm_id, u.name AS ukm_name
+      `SELECT p.id, p.ukm_id, u.name AS ukm_name, u.logo_url AS ukm_logo_url
        FROM posts p
        JOIN ukm u ON u.id = p.ukm_id
        WHERE p.id = $1 AND p.published_at <= now()`,
@@ -294,6 +305,7 @@ router.get(
          c.edited_at,
          c.created_at,
          u.nama AS author_nama,
+         u.avatar_url AS author_avatar_url,
          EXISTS (
            SELECT 1 FROM ukm_admins ua
            WHERE ua.user_id = c.user_id AND ua.ukm_id = $2
@@ -312,6 +324,7 @@ router.get(
     );
 
     const ukmName = postRes.rows[0].ukm_name;
+    const ukmLogoUrl = postRes.rows[0].ukm_logo_url;
     const ukmId = postRes.rows[0].ukm_id;
     const topIds = topRes.rows.map((r) => r.id);
 
@@ -327,6 +340,7 @@ router.get(
            c.edited_at,
            c.created_at,
            u.nama AS author_nama,
+           u.avatar_url AS author_avatar_url,
            EXISTS (
              SELECT 1 FROM ukm_admins ua
              WHERE ua.user_id = c.user_id AND ua.ukm_id = $2
@@ -362,6 +376,10 @@ router.get(
           author: {
             id: r.user_id,
             display_name: r.is_organizer ? ukmName : r.author_nama,
+            avatar_url: buildPublicUrl(
+              req,
+              r.is_organizer ? ukmLogoUrl : r.author_avatar_url
+            ),
             is_organizer: Boolean(r.is_organizer),
           },
           content: r.content,
@@ -391,6 +409,10 @@ router.get(
         author: {
           id: row.user_id,
           display_name: row.is_organizer ? ukmName : row.author_nama,
+          avatar_url: buildPublicUrl(
+            req,
+            row.is_organizer ? ukmLogoUrl : row.author_avatar_url
+          ),
           is_organizer: Boolean(row.is_organizer),
         },
         content: row.content,
@@ -422,7 +444,7 @@ router.post(
     if (!isUuid(postId)) throw Errors.notFound();
 
     const postRes = await db.query(
-      `SELECT p.id, p.ukm_id, u.name AS ukm_name
+      `SELECT p.id, p.ukm_id, u.name AS ukm_name, u.logo_url AS ukm_logo_url
        FROM posts p
        JOIN ukm u ON u.id = p.ukm_id
        WHERE p.id = $1 AND p.published_at <= now()`,
@@ -501,7 +523,7 @@ router.post(
         );
       }
 
-      return fetchSingleComment(newCommentId, req.user.id, client);
+      return fetchSingleComment(newCommentId, req.user.id, client, req);
     });
 
     return sendData(res, commentObj, 201);
@@ -543,7 +565,7 @@ router.patch(
       [content, commentId]
     );
 
-    const updated = await fetchSingleComment(commentId, req.user.id);
+    const updated = await fetchSingleComment(commentId, req.user.id, db, req);
     return sendData(res, updated);
   })
 );

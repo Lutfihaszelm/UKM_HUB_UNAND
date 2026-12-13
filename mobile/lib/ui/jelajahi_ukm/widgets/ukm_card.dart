@@ -41,7 +41,7 @@ class UkmCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -57,31 +57,29 @@ class UkmCard extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 3),
-                                  child: Text(
-                                    ukm.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF1E5B3A),
-                                    ),
+                                child: Text(
+                                  ukm.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF1E5B3A),
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 4),
                               FollowBookmarkButton(
                                 ukmId: ukm.id,
                                 ukmName: ukm.name,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             ukm.description,
                             maxLines: 2,
@@ -169,7 +167,7 @@ class _MoreBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 30,
+      height: 26,
       alignment: Alignment.centerRight,
       padding: const EdgeInsets.only(right: 12),
       decoration: const BoxDecoration(

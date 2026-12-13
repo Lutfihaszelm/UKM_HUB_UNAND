@@ -57,7 +57,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       footer: const AuthCredit(),
       children: [
         const AuthHeader(
-          title: 'Login MyPKM',
+          title: 'Login UKMHUBUNAND',
           subtitle: 'Ayo kenali PKM yang ada di UNAND',
         ),
         AuthCard(

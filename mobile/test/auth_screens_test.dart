@@ -87,7 +87,7 @@ void main() {
     _phone(tester, const Size(400, 844));
     await tester.pumpWidget(_app(_FakeAuthRepository()));
 
-    expect(find.text('Login MyPKM'), findsOneWidget);
+    expect(find.text('Login UKMHUBUNAND'), findsOneWidget);
     expect(find.text('Ayo kenali PKM yang ada di UNAND'), findsOneWidget);
     expect(find.text('Email/NIM'), findsOneWidget);
     expect(find.text('Kata Sandi'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Kembali ke login'));
     await tester.pumpAndSettle();
-    expect(find.text('Login MyPKM'), findsOneWidget);
+    expect(find.text('Login UKMHUBUNAND'), findsOneWidget);
   });
 
   testWidgets('Registrasi mengirim data lalu masuk ke beranda',

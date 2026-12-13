@@ -7,6 +7,8 @@ import 'package:ukm_hub/data/repositories/comment_repository.dart';
 import 'package:ukm_hub/data/repositories/post_repository.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/comment.dart';
+import 'package:ukm_hub/domain/models/user.dart';
+import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
@@ -235,13 +237,43 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
     return total;
   }
 
-  Widget _buildCommentTile(Comment c, {bool isReply = false}) {
+  Widget _buildCommentTile(
+    Comment c, {
+    required User? currentUser,
+    bool isReply = false,
+  }) {
     final timeLabel = c.createdAt != null
         ? formatRelativeTime(c.createdAt!)
         : 'Baru saja';
     final displayText = c.replyToName != null && c.replyToName!.isNotEmpty
         ? '@${c.replyToName} ${c.content}'
         : c.content;
+    final effectiveName =
+        c.isMine && currentUser != null && currentUser.nama.trim().isNotEmpty
+            ? currentUser.nama.trim()
+            : c.authorName;
+    final effectiveAvatar = c.isMine
+        ? (currentUser?.avatarUrl ?? c.authorAvatarUrl)
+        : c.authorAvatarUrl;
+    final avatarSize = isReply ? 34.0 : 38.0;
+    final initialsCircle = Container(
+      width: avatarSize,
+      height: avatarSize,
+      decoration: const BoxDecoration(
+        color: _primaryGreen,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        Comment.initialsForName(effectiveName),
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: isReply ? 11 : 12.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.only(left: isReply ? 28 : 0, bottom: 14),
@@ -251,25 +283,21 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar bulat hijau dengan inisial nama penulis (sesuai template)
-              Container(
-                width: isReply ? 34 : 38,
-                height: isReply ? 34 : 38,
-                decoration: const BoxDecoration(
-                  color: _primaryGreen,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  c.initials,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: isReply ? 11 : 12.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.2,
+              // Foto profil penulis komentar (atau inisial hijau bila belum ada foto)
+              if (effectiveAvatar != null && effectiveAvatar.isNotEmpty)
+                ClipOval(
+                  child: SizedBox(
+                    width: avatarSize,
+                    height: avatarSize,
+                    child: AppImage(
+                      path: effectiveAvatar,
+                      fit: BoxFit.cover,
+                      fallback: initialsCircle,
+                    ),
                   ),
-                ),
-              ),
+                )
+              else
+                initialsCircle,
               const SizedBox(width: 10),
               Expanded(
                 child: Container(
@@ -283,7 +311,7 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        c.authorName,
+                        effectiveName,
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -416,6 +444,8 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = ref.watch(currentUserProvider);
+
     return StreamBuilder<List<Comment>>(
       stream: _commentsStream,
       initialData: CommentStreamHub.instance.latest(widget.postId),
@@ -485,9 +515,13 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final c in list) ...[
-                    _buildCommentTile(c),
+                    _buildCommentTile(c, currentUser: currentUser),
                     for (final reply in c.replies)
-                      _buildCommentTile(reply, isReply: true),
+                      _buildCommentTile(
+                        reply,
+                        currentUser: currentUser,
+                        isReply: true,
+                      ),
                   ],
                 ],
               ),

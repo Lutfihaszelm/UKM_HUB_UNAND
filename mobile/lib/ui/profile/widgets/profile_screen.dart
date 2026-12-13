@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:ukm_hub/config/auth_providers.dart';
+import 'package:ukm_hub/domain/models/user.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
@@ -920,7 +921,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       final newAlamat = alamatController.text.trim();
                       final newBio = bioController.text.trim();
 
-                      // Simpan ke StorageService
+                      // Simpan nama ke server (PATCH /me) + sesi lokal agar
+                      // komentar & header profil ikut diperbarui.
+                      if (newNama.isNotEmpty) {
+                        User? updatedUser;
+                        try {
+                          updatedUser = await ref
+                              .read(authRepositoryProvider)
+                              .updateDisplayName(newNama);
+                        } catch (_) {
+                          // Fallback lokal bila server belum mendukung PATCH /me.
+                          final existing = ref.read(currentUserProvider);
+                          if (existing != null) {
+                            updatedUser = User.fromJson({
+                              ...existing.toJson(),
+                              'nama': newNama,
+                            });
+                          }
+                          final initial = newNama[0].toUpperCase();
+                          await _storage.saveLoginSession(
+                            username: newNama,
+                            email: _storage.email,
+                            avatarInitial: initial,
+                            token: _storage.authToken,
+                            userJson: updatedUser?.toJson(),
+                          );
+                        }
+                        if (updatedUser != null) {
+                          ref
+                              .read(currentUserProvider.notifier)
+                              .setUser(updatedUser);
+                        }
+                      }
+
+                      // Simpan biodata tambahan ke StorageService
                       await Future.wait([
                         if (newTempatLahir.isNotEmpty)
                           _storage.setProfileBirthPlace(newTempatLahir),

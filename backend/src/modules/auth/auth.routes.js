@@ -230,6 +230,33 @@ router.get(
 );
 
 /**
+ * 3c. PATCH /api/v1/me
+ * Mengubah nama tampilan pengguna (`users.nama`).
+ */
+router.patch(
+  '/me',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = req.body || {};
+    const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
+    if (nama.length < 2 || nama.length > 100) {
+      throw Errors.validation({
+        nama: 'Nama harus antara 2 sampai 100 karakter',
+      });
+    }
+
+    const updated = await db.query(
+      `UPDATE users SET nama = $1, updated_at = now()
+       WHERE id = $2
+       RETURNING id, trim(nim) AS nim, nama, email, no_hp, avatar_url, is_superadmin`,
+      [nama, req.user.id]
+    );
+    const userObj = await buildUserObject(req, updated.rows[0]);
+    return sendData(res, userObj);
+  })
+);
+
+/**
  * Menghapus berkas foto profil lama dari disk. Hanya berkas di folder
  * avatars yang disentuh; path lain (mis. URL luar) diabaikan.
  */

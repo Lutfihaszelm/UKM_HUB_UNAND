@@ -49,6 +49,9 @@ abstract class AuthRepository {
 
   Future<User> fetchMe();
 
+  /// Mengubah nama tampilan pengguna (`PATCH /me`).
+  Future<User> updateDisplayName(String nama);
+
   /// Mengganti foto profil (`PUT /me/avatar`, multipart field `avatar`).
   Future<User> uploadAvatar(XFile photo);
 
@@ -108,6 +111,15 @@ class RemoteAuthRepository implements AuthRepository {
   @override
   Future<User> fetchMe() async {
     final body = await _client.getJson('/me');
+    return _persistUser(User.fromJson(_extractDataMap(body)));
+  }
+
+  @override
+  Future<User> updateDisplayName(String nama) async {
+    final body = await _client.patchJson(
+      '/me',
+      data: {'nama': nama.trim()},
+    );
     return _persistUser(User.fromJson(_extractDataMap(body)));
   }
 
