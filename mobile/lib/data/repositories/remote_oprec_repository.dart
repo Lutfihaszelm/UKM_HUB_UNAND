@@ -13,25 +13,24 @@ class RemoteOprecRepository implements OprecRepository {
   final ApiClient _client;
 
   @override
-  Future<List<OprecPost>> fetchOprecPosts({OprecListStatus? status}) => _guard(
-    () async {
-      final body = await _client.getJson(
-        '/oprec',
-        queryParameters: {
-          if (status != null) 'status': status.name,
-          'limit': 50,
-        },
-      );
-      return (body['data'] as List)
-          .map((e) => _post(e as Map<String, dynamic>))
-          .toList();
-    },
-  );
+  Future<List<OprecPost>> fetchOprecPosts({OprecListStatus? status}) =>
+      _guard(() async {
+        final body = await _client.getJson(
+          '/oprec',
+          queryParameters: {
+            if (status != null) 'status': status.name,
+            'limit': 50,
+          },
+        );
+        return (body['data'] as List)
+            .map((e) => OprecPost.fromJson(e as Map<String, dynamic>))
+            .toList();
+      });
 
   @override
   Future<OprecPost> fetchOprecPost(String postId) => _guard(() async {
     final body = await _client.getJson('/oprec/$postId');
-    return _post(body['data'] as Map<String, dynamic>);
+    return OprecPost.fromJson(body['data'] as Map<String, dynamic>);
   });
 
   @override
@@ -121,24 +120,6 @@ class RemoteOprecRepository implements OprecRepository {
 
   Registration _registration(Map<String, dynamic> body) =>
       Registration.fromJson(body['data'] as Map<String, dynamic>);
-
-  OprecPost _post(Map<String, dynamic> json) {
-    final ukm = json['ukm'] as Map<String, dynamic>;
-    return OprecPost(
-      id: json['id'] as String,
-      ukmName: ukm['name'] as String,
-      logoUKM: ukm['logo_url'] as String?,
-      posterAsset: json['poster_url'] as String?,
-      title: json['title'] as String,
-      description: json['description'] as String? ?? '',
-      closeDate: DateTime.parse(json['close_at'] as String).toLocal(),
-      requirements: (json['requirements'] as List? ?? const []).cast<String>(),
-      requiredFiles: (json['required_files'] as List? ?? const [])
-          .map((e) => RequiredFile.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      terms: (json['terms'] as List? ?? const []).cast<String>(),
-    );
-  }
 
   /// Layar Modul 3 hanya mengenal [RegistrationException].
   Future<T> _guard<T>(Future<T> Function() action) async {
