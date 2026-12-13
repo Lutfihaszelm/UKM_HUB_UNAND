@@ -101,7 +101,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: [
                     AuthField(
                       label: 'Nama Lengkap',
-                      hintText: 'Sesuai KTM',
+                      hintText: 'Masukkan nama lengkap',
                       controller: _namaController,
                       keyboardType: TextInputType.name,
                       textInputAction: TextInputAction.next,

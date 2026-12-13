@@ -220,7 +220,7 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(closedAttempt.status, 409);
   assert.equal(closedAttempt.json.error.code, 'OPREC_CLOSED');
 
-  // 3. Unggah berkas dengan jenis salah (PDF ke slot KTM yang meminta image) -> 415 UNSUPPORTED_FILE_TYPE
+  // 3. Unggah berkas dengan jenis salah (gambar ke slot KTM yang meminta PDF) -> 415 UNSUPPORTED_FILE_TYPE
   const badMimeFd = new FormData();
   badMimeFd.set('full_name', 'Aldo Septia Elvawan');
   badMimeFd.set('nim', '2411522013');
@@ -229,8 +229,8 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   badMimeFd.set('motivation', 'Saya ingin belajar dan berkontribusi penuh di Neo Telemetri.');
   badMimeFd.set(
     `files[${SLOT_NEO_KTM}]`,
-    new Blob([Buffer.from('%PDF-1.4 dummy')], { type: 'application/pdf' }),
-    'ktm-salah.pdf'
+    new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }),
+    'ktm-salah.png'
   );
   badMimeFd.set(
     `files[${SLOT_NEO_PORTO}]`,
@@ -245,7 +245,7 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(badMimeRes.status, 415);
   assert.equal(badMimeRes.json.error.code, 'UNSUPPORTED_FILE_TYPE');
 
-  // 4. Pendaftaran valid (KTM PNG + Portofolio PDF) -> 201 Created
+  // 4. Pendaftaran valid (KTM PDF + Portofolio PDF) -> 201 Created
   const makeValidForm = () => {
     const fd = new FormData();
     fd.set('full_name', 'Aldo Septia Elvawan');
@@ -258,8 +258,8 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
     );
     fd.set(
       `files[${SLOT_NEO_KTM}]`,
-      new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }),
-      'ktm-aldo.png'
+      new Blob([Buffer.from('%PDF-1.4 ktm')], { type: 'application/pdf' }),
+      'ktm-aldo.pdf'
     );
     fd.set(
       `files[${SLOT_NEO_PORTO}]`,

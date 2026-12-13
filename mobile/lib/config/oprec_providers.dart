@@ -59,7 +59,7 @@ final List<OprecPost> kDummyOprecPosts = [
     ],
     requiredFiles: [
       RequiredFile(id: 'aiesec-foto', label: 'Pas Foto', accept: FileAccept.image),
-      RequiredFile(id: 'aiesec-ktm', label: 'KTM', accept: FileAccept.image),
+      RequiredFile(id: 'aiesec-ktm', label: 'KTM', accept: FileAccept.pdf),
       RequiredFile(id: 'aiesec-cv', label: 'CV', accept: FileAccept.pdf),
     ],
     terms: [
@@ -84,7 +84,7 @@ final List<OprecPost> kDummyOprecPosts = [
       'Tertarik di bidang Programming, Multimedia, atau Jaringan',
     ],
     requiredFiles: [
-      RequiredFile(id: 'neo-ktm', label: 'KTM', accept: FileAccept.image),
+      RequiredFile(id: 'neo-ktm', label: 'KTM', accept: FileAccept.pdf),
       RequiredFile(
         id: 'neo-portofolio',
         label: 'CV atau Portofolio',
@@ -117,7 +117,7 @@ final List<OprecPost> kDummyOprecPosts = [
       'Sehat jasmani dan rohani',
     ],
     requiredFiles: [
-      RequiredFile(id: 'mapala-ktm', label: 'KTM', accept: FileAccept.image),
+      RequiredFile(id: 'mapala-ktm', label: 'KTM', accept: FileAccept.pdf),
     ],
   ),
 ];
