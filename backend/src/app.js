@@ -50,7 +50,7 @@ app.get(
   })
 );
 
-// Registrasi seluruh 44 endpoint API v1 (29 mobile + 15 admin)
+// Registrasi seluruh 46 endpoint API v1 (31 mobile + 15 admin)
 app.use('/api/v1', authRouter);
 app.use('/api/v1', ukmRouter);
 app.use('/api/v1', postsRouter);
