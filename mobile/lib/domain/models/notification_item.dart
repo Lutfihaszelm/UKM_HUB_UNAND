@@ -1,4 +1,3 @@
-/// Tipe notifikasi sesuai kontrak API.
 enum NotificationType {
   newPost('new_post'),
   commentReply('comment_reply'),
@@ -17,10 +16,6 @@ enum NotificationType {
   }
 }
 
-/// Notifikasi in-app (FR-13).
-///
-/// Modul 1 hanya menangani `new_post`; tipe lain tetap didukung oleh model
-/// agar satu layar notifikasi bisa dipakai bersama modul lain nanti.
 class NotificationItem {
   const NotificationItem({
     required this.id,
@@ -39,10 +34,8 @@ class NotificationItem {
   final String body;
   final DateTime createdAt;
 
-  /// ID objek yang memicu notifikasi (postingan untuk `new_post`).
   final String? refId;
 
-  /// Postingan tujuan saat notifikasi diketuk.
   final String? postId;
   final bool isRead;
 
@@ -88,7 +81,6 @@ class NotificationItem {
   }
 }
 
-/// Halaman notifikasi sesuai respons `GET /notifications`.
 class NotificationPage {
   const NotificationPage({
     required this.items,

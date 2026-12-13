@@ -7,9 +7,6 @@ import 'package:ukm_hub/ui/auth/widgets/auth_layout.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
-/// Halaman Aktivasi Akun: daftar akun mahasiswa baru lewat
-/// `POST /auth/register` (langsung aktif, tanpa persetujuan admin), lalu
-/// masuk ke Home. Gaya sama dengan halaman login.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 

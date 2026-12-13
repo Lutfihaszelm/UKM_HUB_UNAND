@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 
-/// Kerangka bersama halaman Login dan Aktivasi Akun (desain "Login MyPKM"):
-/// lengkung hijau di atas, foto gedung PKM yang memudar ke warna latar, dan
-/// konten yang bisa digulir (aman saat keyboard muncul) dengan [footer]
-/// menempel di bawah layar bila isinya pendek.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
@@ -17,13 +13,10 @@ class AuthLayout extends StatelessWidget {
   final List<Widget> children;
   final Widget? footer;
 
-  /// Tombol di kiri atas, mis. kembali ke halaman login.
   final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
-    // Ukuran layar penuh (bukan tinggi setelah dikurangi keyboard), supaya
-    // latar tidak ikut memendek saat keyboard terbuka.
     final screen = MediaQuery.sizeOf(context);
     final photoTop = screen.height * 0.30;
     final photoHeight = screen.height * 0.58;
@@ -44,7 +37,6 @@ class AuthLayout extends StatelessWidget {
                   const SizedBox.shrink(),
             ),
           ),
-          // Foto sedikit pudar dan menyatu dengan latar di bagian bawah.
           Positioned(
             top: photoTop,
             left: 0,
@@ -109,7 +101,6 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
-/// Logo, judul, dan subjudul putih di atas lengkung hijau.
 class AuthHeader extends StatelessWidget {
   const AuthHeader({
     super.key,
@@ -124,15 +115,11 @@ class AuthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Layar pendek (mis. iPhone SE): logo dan jarak atas ikut mengecil supaya
-    // kartu form tidak terdorong terlalu ke bawah.
     final screenHeight = MediaQuery.sizeOf(context).height;
     final logo = logoSize.clamp(64.0, screenHeight * 0.14);
     return Column(
       children: [
         SizedBox(height: screenHeight * 0.035),
-        // Hanya tinggi yang diatur: berkas logo punya ruang kosong lebar di
-        // kiri dan kanan, jadi lebarnya mengikuti rasio gambar.
         Image.asset(
           'assets/images/Logo_PKM_Hub_Unand-removebg-preview.png',
           height: logo,
@@ -170,7 +157,6 @@ class AuthHeader extends StatelessWidget {
   }
 }
 
-/// Kartu putih berisi form.
 class AuthCard extends StatelessWidget {
   const AuthCard({super.key, required this.child});
 
@@ -200,8 +186,6 @@ class AuthCard extends StatelessWidget {
   }
 }
 
-/// Field berlabel tanpa ikon, sesuai desain: label kecil di atas kotak
-/// abu muda bersudut bulat.
 class AuthField extends StatelessWidget {
   const AuthField({
     super.key,
@@ -286,7 +270,6 @@ class AuthField extends StatelessWidget {
   }
 }
 
-/// Tombol hijau utama dengan bayangan, menampilkan indikator saat memproses.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     super.key,
@@ -339,7 +322,6 @@ class AuthPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Baris "teks biasa + tautan hijau tebal", mis. "Belum punya akun? Aktivasi Akun".
 class AuthSwitchLink extends StatelessWidget {
   const AuthSwitchLink({
     super.key,
@@ -382,7 +364,6 @@ class AuthSwitchLink extends StatelessWidget {
   }
 }
 
-/// Teks kecil di dasar layar.
 class AuthCredit extends StatelessWidget {
   const AuthCredit({super.key});
 
@@ -396,8 +377,6 @@ class AuthCredit extends StatelessWidget {
   }
 }
 
-/// Bidang hijau di atas dengan tepi bawah melengkung (bagian tengah paling
-/// rendah, tertutup kartu form).
 class _GreenArcPainter extends CustomPainter {
   const _GreenArcPainter();
 
@@ -405,7 +384,7 @@ class _GreenArcPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final edge = h * 0.80; // tinggi lengkung di tepi kiri dan kanan
+    final edge = h * 0.80;
     final path = Path()
       ..moveTo(0, 0)
       ..lineTo(w, 0)

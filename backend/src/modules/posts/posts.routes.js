@@ -22,9 +22,6 @@ const VALID_CATEGORIES = new Set([
 ]);
 const VALID_SCOPES = new Set(['all', 'following']);
 
-/**
- * Mengambil metadata oprec lengkap untuk sekumpulan postIds berkategori 'oprec'.
- */
 async function buildOprecMap(req, oprecPostIds, userId, client = db) {
   const map = new Map();
   if (!oprecPostIds || oprecPostIds.length === 0) return map;
@@ -94,9 +91,6 @@ async function buildOprecMap(req, oprecPostIds, userId, client = db) {
   return map;
 }
 
-/**
- * Memformat baris SQL menjadi Objek Post (bentuk daftar / detail).
- */
 function formatPostRow(req, row, oprecObj = null, attachments = null) {
   const base = {
     id: row.id,
@@ -128,11 +122,6 @@ function formatPostRow(req, row, oprecObj = null, attachments = null) {
   return base;
 }
 
-/**
- * Mengambil satu Objek Post Detail lengkap (dipakai GET /posts/:id & admin A5/A6).
- * Post terjadwal (published_at di masa depan) dianggap belum ada bagi mahasiswa;
- * endpoint admin memakai includeUnpublished agar tetap bisa melihatnya.
- */
 async function fetchPostDetail(
   req,
   postId,
@@ -203,10 +192,6 @@ async function fetchPostDetail(
   return formatPostRow(req, row, oprecObj, attachments);
 }
 
-/**
- * 8. GET /api/v1/posts
- * Feed postingan (?scope=all|following&category=...&ukm_id=...&q=...&page=1&limit=20).
- */
 router.get(
   '/posts',
   requireAuth,
@@ -241,7 +226,6 @@ router.get(
     }
 
     const whereParams = [];
-    // Post terjadwal baru tampil di feed saat waktu tayangnya tiba.
     const conditions = ['p.published_at <= now()'];
 
     if (scope === 'following') {
@@ -331,10 +315,6 @@ router.get(
   })
 );
 
-/**
- * 9. GET /api/v1/posts/:id
- * Detail satu postingan beserta content, attachments, dan oprec (bila kategori oprec).
- */
 router.get(
   '/posts/:id',
   requireAuth,

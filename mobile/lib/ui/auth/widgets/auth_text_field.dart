@@ -4,7 +4,6 @@ import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/themes/app_spacing.dart';
 import 'package:ukm_hub/ui/core/themes/app_text_styles.dart';
 
-/// Labeled input field matching the Clean White Figma design
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,

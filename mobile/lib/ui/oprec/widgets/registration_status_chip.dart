@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 
-/// Warna khas tiap status pendaftaran (chip dan titik garis waktu).
 Color registrationStatusColor(RegistrationStatus status) => switch (status) {
   RegistrationStatus.menunggu => AppColors.statusMenunggu,
   RegistrationStatus.seleksi => AppColors.statusSeleksi,
@@ -13,7 +12,6 @@ Color registrationStatusColor(RegistrationStatus status) => switch (status) {
   RegistrationStatus.dibatalkan => AppColors.statusDibatalkan,
 };
 
-/// Kapsul kecil berisi label status, berwarna sesuai status.
 class RegistrationStatusChip extends StatelessWidget {
   final RegistrationStatus status;
   final bool large;

@@ -74,7 +74,6 @@ ResponseBody _json(Object payload, {int status = 200}) =>
   );
 }
 
-/// Repository palsu untuk ViewModel: mencatat panggilan, hasil bisa diatur.
 class _FakeAuthRepository implements AuthRepository {
   int uploads = 0;
   int deletes = 0;
@@ -166,7 +165,6 @@ void main() {
         expect(form.files.single.key, 'avatar');
         expect(form.files.single.value.filename, 'foto.png');
         expect(user.avatarUrl, _avatarUrl);
-        // Sesi lokal ikut diperbarui, token tidak hilang.
         expect(StorageService.instance.userJson!['avatar_url'], _avatarUrl);
         expect(StorageService.instance.authToken, 'tok');
       },
@@ -212,7 +210,6 @@ void main() {
         overrides: [authRepositoryProvider.overrideWithValue(repo)],
       );
       addTearDown(c.dispose);
-      // Jaga provider autoDispose tetap hidup selama test.
       c.listen(profilePhotoViewModelProvider, (_, _) {});
       return c;
     }
@@ -231,10 +228,6 @@ void main() {
       expect(c.read(profilePhotoViewModelProvider), isFalse);
     });
 
-    // Regresi: saat galeri/kamera terbuka, aplikasi di latar belakang dan
-    // tidak ada layar yang memakai ViewModel. Dulu provider autoDispose
-    // dibuang di tengah unggahan ("Cannot use the Ref ... after it has been
-    // disposed") dan user melihat "Gagal membuka foto".
     test('unggah tetap selesai walau tidak ada layar yang memakai ViewModel',
         () async {
       final repo = _FakeAuthRepository();

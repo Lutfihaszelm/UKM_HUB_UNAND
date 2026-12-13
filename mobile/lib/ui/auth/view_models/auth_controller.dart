@@ -9,8 +9,6 @@ final authControllerProvider =
     NotifierProvider<AuthController, AuthState>(AuthController.new);
 
 class AuthController extends Notifier<AuthState> {
-  /// Callback opsional yang didaftarkan oleh [NotificationPollingService]
-  /// agar polling dimulai saat login/register dan dihentikan saat logout.
   static Future<void> Function()? onSessionStarted;
   static Future<void> Function()? onSessionEnded;
 
@@ -31,7 +29,6 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Login ke `POST /api/v1/auth/login` menggunakan Email atau NIM 10 digit.
   Future<bool> submitLogin({
     required String emailOrNim,
     required String password,
@@ -70,7 +67,6 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Registrasi mahasiswa baru ke `POST /api/v1/auth/register`.
   Future<bool> submitRegister({
     required String nama,
     required String nim,
@@ -111,7 +107,6 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Menghapus sesi JWT lokal dan menghentikan polling notifikasi.
   Future<void> logout() async {
     await onSessionEnded?.call();
     await ref.read(authRepositoryProvider).logout();

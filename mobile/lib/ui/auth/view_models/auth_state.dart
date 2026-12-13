@@ -1,4 +1,3 @@
-/// UI state for the Login screen.
 class AuthState {
   const AuthState({
     this.obscurePassword = true,

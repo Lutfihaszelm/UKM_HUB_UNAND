@@ -11,11 +11,10 @@ import 'package:ukm_hub/ui/core/widgets/app_card.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 
 const _namaBulan = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', //
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
   'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-/// Contoh: 17 Agustus 2026 (waktu lokal HP).
 String _formatDate(DateTime d) {
   final local = d.toLocal();
   return '${local.day} ${_namaBulan[local.month - 1]} ${local.year}';
@@ -36,7 +35,6 @@ class OprecDetailScreen extends StatefulWidget {
 }
 
 class _OprecDetailScreenState extends State<OprecDetailScreen> {
-  // Tinggi sheet info (bagian dari tinggi layar): awal dan saat ditarik penuh.
   static const _sheetMin = 0.42;
   static const _sheetMax = 0.92;
 
@@ -53,8 +51,6 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
     _loadMyRegistration();
   }
 
-  /// Cari pendaftaran aktif user di oprec ini, supaya tombol tidak
-  /// menawarkan "Daftar Sekarang" bila user sudah pernah mendaftar.
   Future<void> _loadMyRegistration() async {
     try {
       final mine = await widget.repository.fetchMyRegistrations();
@@ -66,25 +62,20 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
       if (!mounted) return;
       setState(() => _registration = active.isEmpty ? null : active.first);
     } catch (_) {
-      // Gagal memuat bukan alasan memblokir halaman; server tetap menolak
-      // pendaftaran ganda dengan pesan yang jelas.
     }
   }
 
-  // ---------- Aksi ----------
   Future<void> _openMyRegistration() async {
     await Navigator.pushNamed(
       context,
       AppRoutes.registrationDetail,
       arguments: _registration!.id,
     );
-    // Pendaftaran bisa saja dibatalkan atau diubah di sana.
     if (mounted) await _loadMyRegistration();
   }
 
   Future<void> _openForm() async {
-    // Kirim post + repository ke form, lalu TUNGGU hasil yang dikembalikan
-    final theme = Theme.of(context); // bawa tema oprec ke halaman form
+    final theme = Theme.of(context);
     final result = await Navigator.push<Registration>(
       context,
       MaterialPageRoute(
@@ -98,7 +89,6 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
       ),
     );
 
-    // result == null berarti user menekan back tanpa mendaftar
     if (result == null || !mounted) return;
 
     setState(() => _registration = result);
@@ -108,7 +98,6 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
       ..showSnackBar(const SnackBar(content: Text('Pendaftaran terkirim!')));
   }
 
-  // ---------- Tombol ----------
   String get _buttonLabel {
     if (_hasActiveRegistration) {
       return 'Sudah Mendaftar · ${_registration!.status.label}';
@@ -127,7 +116,6 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
   Widget build(BuildContext context) {
     final post = widget.post;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    // Poster makin buram saat sheet ditarik ke atas.
     final pulled = ((_sheetExtent - _sheetMin) / (_sheetMax - _sheetMin)).clamp(
       0.0,
       1.0,
@@ -142,7 +130,7 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
             left: 0,
             right: 0,
             height:
-                screenHeight * (1 - _sheetMin) + 32, // terselip di bawah sheet
+                screenHeight * (1 - _sheetMin) + 32,
             child: _PosterImage(assetPath: post.posterAsset, blur: pulled * 10),
           ),
           NotificationListener<DraggableScrollableNotification>(
@@ -197,11 +185,7 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
   }
 }
 
-// =====================================================================
-// Widget-widget kecil penyusun halaman (hasil pemecahan build() yang panjang)
-// =====================================================================
 
-/// Poster oprec memenuhi bagian atas layar, fallback ke placeholder.
 class _PosterImage extends StatelessWidget {
   final String? assetPath;
   final double blur;
@@ -229,7 +213,6 @@ class _PosterImage extends StatelessWidget {
   }
 }
 
-/// Tombol kembali bulat di atas poster.
 class _BackButton extends StatelessWidget {
   const _BackButton();
 
@@ -252,7 +235,6 @@ class _BackButton extends StatelessWidget {
   }
 }
 
-/// Sheet putih yang bisa ditarik, berisi info oprec.
 class _InfoSheet extends StatelessWidget {
   final ScrollController scrollController;
   final List<Widget> children;
@@ -274,7 +256,6 @@ class _InfoSheet extends StatelessWidget {
       ),
       child: ListView(
         controller: scrollController,
-        // Ruang bawah supaya isi terakhir tidak tertutup tombol.
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 140),
         children: [
           Center(
@@ -296,7 +277,6 @@ class _InfoSheet extends StatelessWidget {
   }
 }
 
-/// Logo UKM persegi + nama, deskripsi, dan tanggal tutup.
 class _OprecHeader extends StatelessWidget {
   final OprecPost post;
   const _OprecHeader({required this.post});
@@ -358,8 +338,6 @@ class _OprecHeader extends StatelessWidget {
   }
 }
 
-/// Kartu hijau berisi daftar poin. Bila [collapsible], hanya 3 poin pertama
-/// yang tampil sampai user menekan "lihat selengkapnya".
 class _BulletCard extends StatefulWidget {
   final String title;
   final List<String> items;
@@ -461,7 +439,6 @@ class _BulletCardState extends State<_BulletCard> {
   }
 }
 
-/// Kartu ringkasan pendaftaran milik user.
 class _RegistrationCard extends StatelessWidget {
   final Registration registration;
   const _RegistrationCard({required this.registration});
@@ -521,7 +498,6 @@ class _RegistrationCard extends StatelessWidget {
   }
 }
 
-/// Panel kaca berisi tombol aksi utama di bagian bawah layar.
 class _BottomActionBar extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;

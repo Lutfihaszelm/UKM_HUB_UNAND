@@ -66,20 +66,12 @@ function parseJsonArrayField(rawValue, fieldName, errorsObj) {
       const parsed = JSON.parse(rawValue);
       if (Array.isArray(parsed)) return parsed;
     } catch (_e) {
-      // Jatuh ke error di bawah
     }
   }
   errorsObj[fieldName] = `${fieldName} harus berupa JSON array yang valid`;
   return [];
 }
 
-/**
- * Menghapus berkas publik hasil unggahan admin (logo, banner, poster, lampiran)
- * yang sudah tidak dirujuk baris mana pun, mis. setelah diganti atau dihapus.
- * Hanya folder unggahan admin (ukm/, posts/, attachments/); aset seed di images/
- * tidak disentuh karena bisa dipakai bersama. Dipanggil SETELAH transaksi sukses;
- * kegagalan menghapus tidak menggagalkan respons.
- */
 async function removeUnusedPublicFiles(urls) {
   for (const url of new Set(urls.filter(Boolean))) {
     try {
@@ -121,10 +113,6 @@ function collectAdminFiles(req) {
   return Object.values(req.files).flat();
 }
 
-/**
- * A1. GET /api/v1/admin/ukm
- * Daftar UKM yang dikelola pengurus (semua UKM bila superadmin).
- */
 router.get(
   '/admin/ukm',
   requireAuth,
@@ -185,10 +173,6 @@ router.get(
   })
 );
 
-/**
- * A2. POST /api/v1/admin/ukm
- * Buat UKM baru (khusus superadmin).
- */
 router.post(
   '/admin/ukm',
   requireAuth,
@@ -258,10 +242,6 @@ router.post(
   })
 );
 
-/**
- * A3. PATCH /api/v1/admin/ukm/:id
- * Ubah profil UKM, logo, dan banner (multipart/form-data).
- */
 router.patch(
   '/admin/ukm/:id',
   requireAuth,
@@ -361,10 +341,6 @@ router.patch(
   })
 );
 
-/**
- * A4. GET /api/v1/admin/posts
- * Daftar postingan milik UKM yang dikelola (?ukm_id=...&category=...&page=1&limit=20).
- */
 router.get(
   '/admin/posts',
   requireAuth,
@@ -481,11 +457,6 @@ router.get(
   })
 );
 
-/**
- * A5. POST /api/v1/admin/posts
- * Buat postingan baru (+ oprec_details & oprec_required_files bila oprec,
- * + notifikasi new_post ke seluruh follower UKM dalam 1 transaksi DB).
- */
 router.post(
   '/admin/posts',
   requireAuth,
@@ -697,12 +668,9 @@ router.post(
           }
         }
 
-        // Kirim notifikasi new_post ke semua follower UKM dalam transaksi yang sama
         const notifTitle = `${ukmName} memposting kabar baru`.slice(0, 150);
         const notifBody = title.slice(0, 300);
 
-        // created_at = waktu tayang (bila dijadwalkan), sehingga GET /notifications
-        // baru mengembalikannya saat post muncul di feed. Tanpa penjadwal/cron.
         await client.query(
           `INSERT INTO notifications (user_id, type, title, body, ref_id, post_id, created_at)
            SELECT f.user_id, 'new_post', $2, $3, $4, $4, GREATEST(now(), $5::timestamptz)
@@ -724,10 +692,6 @@ router.post(
   })
 );
 
-/**
- * A6. PATCH /api/v1/admin/posts/:id
- * Ubah postingan (termasuk proteksi 409 SLOT_HAS_FILES pada slot berkas oprec).
- */
 router.patch(
   '/admin/posts/:id',
   requireAuth,
@@ -936,8 +900,6 @@ router.patch(
           ]
         );
 
-        // Jadwal tayang diubah: notifikasi new_post yang BELUM terkirim
-        // (created_at masih di masa depan) ikut pindah ke waktu tayang baru.
         await client.query(
           `UPDATE notifications
            SET created_at = GREATEST(now(), $2::timestamptz)
@@ -1005,8 +967,6 @@ router.patch(
                     required_files: `Slot ${slot.id} tidak ditemukan pada oprec ini`,
                   });
                 }
-                // Kontrak A6: slot yang sudah punya berkas pendaftar hanya boleh
-                // diubah label dan urutannya (accept & is_required dikunci).
                 if (
                   prev.has_files &&
                   (prev.accept !== slot.accept ||
@@ -1042,7 +1002,6 @@ router.patch(
               }
             }
 
-            // Hapus slot lama yang tidak ada di daftar baru (tolak 409 jika sudah punya berkas pendaftar)
             for (const [oldId, oldRow] of existingMap.entries()) {
               if (!keptIds.has(oldId)) {
                 if (oldRow.has_files) {
@@ -1075,10 +1034,6 @@ router.patch(
   })
 );
 
-/**
- * A7. DELETE /api/v1/admin/posts/:id
- * Hapus postingan (tolak 409 HAS_REGISTRATIONS bila oprec sudah punya pendaftar).
- */
 router.delete(
   '/admin/posts/:id',
   requireAuth,
@@ -1121,10 +1076,6 @@ router.delete(
   })
 );
 
-/**
- * A8. DELETE /api/v1/admin/posts/:id/attachments/:attachment_id
- * Hapus satu lampiran postingan.
- */
 router.delete(
   '/admin/posts/:id/attachments/:attachment_id',
   requireAuth,
@@ -1151,10 +1102,6 @@ router.delete(
   })
 );
 
-/**
- * A9. DELETE /api/v1/admin/comments/:id
- * Moderasi: hapus komentar di postingan milik UKM yang dikelola.
- */
 router.delete(
   '/admin/comments/:id',
   requireAuth,
@@ -1179,10 +1126,6 @@ router.delete(
   })
 );
 
-/**
- * A10. GET /api/v1/admin/comment-reports
- * Daftar laporan komentar (?resolved=false|true&ukm_id=...&page=1&limit=20).
- */
 router.get(
   '/admin/comment-reports',
   requireAuth,
@@ -1285,10 +1228,6 @@ router.get(
   })
 );
 
-/**
- * A11. PATCH /api/v1/admin/comment-reports/:id
- * Tandai laporan komentar sebagai selesai (resolved: true).
- */
 router.patch(
   '/admin/comment-reports/:id',
   requireAuth,
@@ -1329,10 +1268,6 @@ router.patch(
   })
 );
 
-/**
- * A12. GET /api/v1/admin/oprec/:post_id/registrations
- * Daftar pendaftar pada satu postingan oprec (?status=...&page=1&limit=20).
- */
 router.get(
   '/admin/oprec/:post_id/registrations',
   requireAuth,
@@ -1396,10 +1331,6 @@ router.get(
   })
 );
 
-/**
- * A13. GET /api/v1/admin/registrations/:id
- * Detail lengkap satu pendaftaran oprec beserta user, post, dan history.
- */
 router.get(
   '/admin/registrations/:id',
   requireAuth,
@@ -1429,10 +1360,6 @@ router.get(
   })
 );
 
-/**
- * A14. GET /api/v1/admin/registrations/:id/files/:file_id
- * Unduh satu berkas pendaftar oprec oleh pengurus UKM terkait.
- */
 router.get(
   '/admin/registrations/:id/files/:file_id',
   requireAuth,
@@ -1472,11 +1399,6 @@ router.get(
   })
 );
 
-/**
- * A15. PATCH /api/v1/admin/registrations/:id/status
- * Ubah status seleksi pendaftaran + tambah oprec_status_history + buat notifikasi
- * registration_status dalam satu transaksi database.
- */
 router.patch(
   '/admin/registrations/:id/status',
   requireAuth,
@@ -1516,8 +1438,6 @@ router.patch(
     }
 
     const updatedObj = await db.withTransaction(async (client) => {
-      // Syarat status lama diulang di UPDATE: bila mahasiswa membatalkan atau
-      // admin lain mengubah status di sela pengecekan, tidak ada baris berubah.
       const upd = await client.query(
         `UPDATE oprec_registrations
          SET status = $1, updated_at = now()

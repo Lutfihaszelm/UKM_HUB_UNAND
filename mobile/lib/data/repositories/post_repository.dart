@@ -4,10 +4,8 @@ import 'package:ukm_hub/data/model/post_dummy_data.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/post.dart';
 
-/// Hasil toggle like postingan dari `/posts/:id/like`.
 typedef PostLikeResult = ({bool liked, int likeCount});
 
-/// Kontrak sumber data postingan Modul 1.
 abstract class PostRepository {
   Future<List<Post>> fetchPosts({
     String scope = 'all',
@@ -23,7 +21,6 @@ abstract class PostRepository {
   Future<PostLikeResult> setPostLike(String postId, bool liked);
 }
 
-/// Implementasi remote ke PostgreSQL melalui Express `/api/v1/posts`.
 class RemotePostRepository implements PostRepository {
   const RemotePostRepository(this._client);
 
@@ -56,7 +53,6 @@ class RemotePostRepository implements PostRepository {
         .whereType<Map>()
         .map((m) => Post.fromJson(Map<String, dynamic>.from(m)))
         .toList();
-    // Pastikan postingan terbaru selalu berada di posisi paling awal (kiri).
     posts.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
     return posts;
   }
@@ -137,8 +133,6 @@ class FakePostRepository implements PostRepository {
   }
 }
 
-/// Stream controller siaran untuk daftar postingan dan detail postingan
-/// sehingga `StreamBuilder` di Beranda dan Detail Postingan selalu sinkron.
 class PostStreamHub {
   PostStreamHub._();
 

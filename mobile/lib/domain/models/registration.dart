@@ -1,8 +1,5 @@
 import 'dart:convert';
 
-/// Status pendaftaran oprec. Sebelumnya berupa String bebas ('Menunggu'),
-/// sekarang enum agar tidak ada salah ketik dan mudah dipakai untuk notifikasi.
-/// Nama enum sama persis dengan nilai `registration_status` di server.
 enum RegistrationStatus {
   menunggu('Menunggu'),
   seleksi('Seleksi Berkas'),
@@ -14,7 +11,6 @@ enum RegistrationStatus {
   final String label;
   const RegistrationStatus(this.label);
 
-  /// Ubah string dari server (mis. 'seleksi') ke enum.
   static RegistrationStatus fromServer(String value) =>
       RegistrationStatus.values.firstWhere(
         (status) => status.name == value,
@@ -23,12 +19,11 @@ enum RegistrationStatus {
       );
 }
 
-/// Satu baris riwayat status (`oprec_status_history`), termasuk saat dibuat.
 class StatusChange {
-  final RegistrationStatus? fromStatus; // null untuk baris pertama
+  final RegistrationStatus? fromStatus;
   final RegistrationStatus toStatus;
   final String? note;
-  final String changedBy; // 'mahasiswa' atau 'admin'
+  final String changedBy;
   final DateTime changedAt;
 
   const StatusChange({
@@ -59,10 +54,9 @@ class StatusChange {
       };
 }
 
-/// Satu berkas yang sudah dikirim untuk satu slot [RequiredFile].
 class RegistrationFile {
   final String requiredFileId;
-  final String label; // mis. 'Pas Foto', disalin dari slot oprec
+  final String label;
   final String name;
   final int sizeBytes;
   final String mime;
@@ -93,14 +87,11 @@ class RegistrationFile {
       };
 }
 
-/// Ringkasan postingan oprec yang ikut dikirim `GET /registrations` dan
-/// `GET /registrations/{id}` (field `post`), untuk layar Pendaftaran Saya.
 class RegistrationPost {
   final String id;
   final String title;
   final String ukmName;
 
-  /// URL logo dari server; pada data palsu berisi path aset lokal.
   final String? logoUrl;
   final DateTime closeAt;
 
@@ -141,17 +132,13 @@ class Registration {
   final List<RegistrationFile> files;
   final RegistrationStatus status;
 
-  /// Boleh edit / batal: status masih menunggu dan oprec belum ditutup.
-  /// Dihitung server, jadi layar cukup membaca nilai ini.
   final bool canModify;
-  final DateTime createdAt; // submitted_at
+  final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? cancelledAt;
 
-  /// Kosong pada daftar; terisi pada detail (GET /registrations/{id}).
   final List<StatusChange> history;
 
-  /// Ringkasan oprec; hanya ada pada GET /registrations dan detailnya.
   final RegistrationPost? post;
 
   const Registration({
@@ -200,9 +187,6 @@ class Registration {
     );
   }
 
-  /// Satu baris tabel SQLite `registrations` (cache offline). Kolom biasa
-  /// untuk yang dipakai menyaring dan mengurutkan; berkas, riwayat status, dan
-  /// ringkasan postingan disimpan sebagai teks JSON.
   Map<String, Object?> toMap() => {
         'id': id,
         'post_id': postId,
@@ -221,7 +205,6 @@ class Registration {
         'post': post == null ? null : jsonEncode(post!.toJson()),
       };
 
-  /// Kebalikan [toMap]: membangun ulang objek dari satu baris SQLite.
   factory Registration.fromMap(Map<String, Object?> map) {
     DateTime time(Object? ms) =>
         DateTime.fromMillisecondsSinceEpoch(ms! as int, isUtc: true);

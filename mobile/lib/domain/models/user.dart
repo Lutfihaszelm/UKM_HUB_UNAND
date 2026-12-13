@@ -1,4 +1,3 @@
-/// Referensi UKM yang dikelola oleh pengurus (`managed_ukm` pada `/me` & login).
 class ManagedUkmRef {
   const ManagedUkmRef({
     required this.id,
@@ -21,9 +20,6 @@ class ManagedUkmRef {
       };
 }
 
-/// Mahasiswa (User) model per PRD section 2.5 & `docs/api-contract.md`.
-/// Satu jenis akun untuk seluruh pengguna; hak kelola UKM ditentukan
-/// lewat relasi kepengurusan (`managed_ukm`).
 class User {
   const User({
     required this.id,
@@ -42,7 +38,6 @@ class User {
   final String email;
   final String noHp;
 
-  /// URL foto profil dari server, atau null bila belum ada (tampil inisial).
   final String? avatarUrl;
   final bool isSuperadmin;
   final List<ManagedUkmRef> managedUkm;

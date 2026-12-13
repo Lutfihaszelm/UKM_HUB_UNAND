@@ -19,11 +19,6 @@ function safeFileName(originalName) {
   return `${Date.now()}-${rand}-${base || 'berkas'}${ext}`;
 }
 
-/**
- * Menentukan MIME standar berdasarkan MIME header dan ekstensi berkas.
- * Penting karena klien mobile (Dio MultipartFile.fromFile) terkadang mengirim
- * application/octet-stream bila contentType tidak diisi eksplisit.
- */
 function normalizeOprecMime(file) {
   const ext = path.extname(file.originalname || '').toLowerCase();
   const rawMime = String(file.mimetype || '').toLowerCase();
@@ -48,9 +43,6 @@ function normalizeOprecMime(file) {
   return null;
 }
 
-/**
- * Memeriksa kecocokan MIME berkas pendaftaran dengan kolom accept slot oprec.
- */
 function matchesSlotAccept(mime, accept) {
   if (!mime) return false;
   if (accept === 'image') {
@@ -76,11 +68,6 @@ const ATTACHMENT_DOC_EXTS = [
   '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.csv', '.zip',
 ];
 
-/**
- * Berkas disimpan di folder publik dengan ekstensi aslinya, dan ekstensi itulah
- * yang menentukan Content-Type saat disajikan. Jadi ekstensi WAJIB gambar;
- * MIME dari klien hanya dicek tidak bertentangan (octet-stream masih diterima).
- */
 function isImageFile(file) {
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
@@ -90,10 +77,6 @@ function isImageFile(file) {
   );
 }
 
-/**
- * Lampiran postingan hanya boleh gambar, video, atau dokumen umum (whitelist),
- * agar berkas seperti .html/.svg/.js tidak tersaji dari folder publik.
- */
 function isAllowedAttachment(file) {
   const ext = path.extname(file.originalname || '').toLowerCase();
   return [
@@ -110,24 +93,17 @@ function detectAttachmentType(file) {
   return 'document';
 }
 
-/**
- * Menghapus daftar berkas dari disk dengan aman (dipakai saat rollback / validasi gagal).
- */
 function cleanupUploadedFiles(files = []) {
   for (const f of files) {
     if (f && f.path && fs.existsSync(f.path)) {
       try {
         fs.unlinkSync(f.path);
       } catch (_err) {
-        // Abaikan kegagalan hapus sementara
       }
     }
   }
 }
 
-/**
- * Middleware unggah berkas pendaftaran Oprec (Privat, maks 2 MB per berkas).
- */
 const oprecStorage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     const dest = path.join(env.uploadsPrivateDir, 'registrations');
@@ -149,9 +125,6 @@ function uploadOprecFiles(req, res, next) {
   oprecMulter(req, res, next);
 }
 
-/**
- * Middleware unggah logo & banner UKM oleh Admin (Publik, maks 5 MB per berkas).
- */
 const adminUkmStorage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     const dest = path.join(env.uploadsPublicDir, 'ukm');
@@ -189,9 +162,6 @@ function uploadAdminUkmFiles(req, res, next) {
   });
 }
 
-/**
- * Middleware unggah postingan Admin: banner (5 MB), poster oprec (5 MB), attachments (10 MB).
- */
 const adminPostStorage = multer.diskStorage({
   destination: (_req, file, cb) => {
     const sub = file.fieldname === 'attachments' ? 'attachments' : 'posts';
@@ -244,10 +214,6 @@ function uploadAdminPostFiles(req, res, next) {
   });
 }
 
-/**
- * Middleware unggah foto profil pengguna (Publik, satu gambar, maks 2 MB).
- * Field multipart: `avatar`.
- */
 const AVATAR_MAX_MB = 2;
 
 const avatarStorage = multer.diskStorage({

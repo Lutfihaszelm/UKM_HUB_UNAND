@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 
-/// Logo UKM dengan fallback ikon berwarna.
-///
-/// `logoUrl` dari API adalah URL penuh; data dummy boleh memakai path aset.
 class UkmLogoView extends StatelessWidget {
   const UkmLogoView({
     super.key,

@@ -20,19 +20,12 @@ const { adminRouter } = require('./modules/admin/admin.routes');
 
 const app = express();
 
-// Di belakang proxy hosting: URL berkas harus ikut https.
 app.set('trust proxy', 1);
 
-// Middleware dasar
 app.use(cors());
-// Body JSON terbesar hanya teks (komentar maks 1000 karakter, form admin);
-// berkas selalu lewat multipart/Multer dengan batasnya sendiri.
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Penyajian berkas publik (logo UKM, banner, lampiran post, poster oprec).
-// Catatan NFR-04: folder uploads/private TIDAK disajikan publik!
-// nosniff: browser wajib memakai Content-Type dari ekstensi, tidak menebak isi berkas.
 app.use(
   '/uploads/public',
   express.static(env.uploadsPublicDir, {
@@ -40,7 +33,6 @@ app.use(
   })
 );
 
-// Endpoint cek kesehatan server & koneksi PostgreSQL
 app.get(
   '/api/v1/health',
   asyncHandler(async (_req, res) => {
@@ -53,7 +45,6 @@ app.get(
   })
 );
 
-// Registrasi seluruh 49 endpoint API v1 (34 mobile + 15 admin)
 app.use('/api/v1', authRouter);
 app.use('/api/v1', ukmRouter);
 app.use('/api/v1', postsRouter);
@@ -62,12 +53,10 @@ app.use('/api/v1', oprecRouter);
 app.use('/api/v1', notificationsRouter);
 app.use('/api/v1', adminRouter);
 
-// Fallback 404 untuk route yang tidak ditemukan
 app.use((_req, _res, next) => {
   next(Errors.notFound('Endpoint tidak ditemukan.'));
 });
 
-// Global error handler
 app.use(errorMiddleware);
 
 module.exports = app;

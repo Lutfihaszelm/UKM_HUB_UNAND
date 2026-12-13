@@ -73,7 +73,6 @@ after(async () => {
 });
 
 test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, & Notifikasi comment_reply', async () => {
-  // 1. PUT & DELETE /posts/:id/like idempoten
   const like1 = await api(`/posts/${POST_WORKSHOP_ID}/like`, {
     method: 'PUT',
     token: lutfiToken,
@@ -95,7 +94,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
   assert.equal(unlike.json.data.liked, false);
   assert.equal(unlike.json.data.like_count, 2);
 
-  // 2. Aldo membuat komentar tingkat atas
   const topCom = await api(`/posts/${POST_WORKSHOP_ID}/comments`, {
     method: 'POST',
     token: aldoToken,
@@ -106,7 +104,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
   assert.equal(topCom.json.data.is_mine, true);
   const topCommentId = topCom.json.data.id;
 
-  // 3. Lutfi (pengurus Neo Telemetri) membalas komentar Aldo -> is_organizer = true + notif comment_reply
   const replyCom = await api(`/posts/${POST_WORKSHOP_ID}/comments`, {
     method: 'POST',
     token: lutfiToken,
@@ -121,7 +118,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
   assert.equal(replyCom.json.data.parent_id, topCommentId);
   assert.equal(replyCom.json.data.reply_to.display_name, 'Aldo Septia Elvawan');
 
-  // Cek notifikasi comment_reply otomatis muncul untuk Aldo
   const aldoNotifs = await api('/notifications?type=comment_reply', {
     token: aldoToken,
   });
@@ -130,7 +126,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
     aldoNotifs.json.data.some((n) => n.ref_id === replyCom.json.data.id)
   );
 
-  // 4. PATCH /comments/:id oleh pemilik (200) vs bukan pemilik (403)
   const forbiddenEdit = await api(`/comments/${topCommentId}`, {
     method: 'PATCH',
     token: farrelToken,
@@ -146,7 +141,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
   assert.equal(okEdit.status, 200);
   assert.ok(okEdit.json.data.edited_at !== null);
 
-  // 5. Like komentar & Report komentar (201 pertama, 200 saat diulang)
   const cLike = await api(`/comments/${topCommentId}/like`, {
     method: 'PUT',
     token: farrelToken,
@@ -167,7 +161,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
   assert.equal(rep1.status, 201);
   assert.equal(rep2.status, 200);
 
-  // Admin melihat laporan komentar (A10) dan menandai selesai (A11)
   const adminReports = await api('/admin/comment-reports', {
     token: lutfiToken,
   });
@@ -182,7 +175,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
   assert.equal(resolveRep.status, 200);
   assert.equal(resolveRep.json.data.resolved, true);
 
-  // 6. Hapus komentar induk -> balasan & laporan terhapus cascade
   const delCom = await api(`/comments/${topCommentId}`, {
     method: 'DELETE',
     token: aldoToken,
@@ -196,7 +188,6 @@ test('Tahap 4: Modul 2 Like Post, Komentar Berjenjang, organizer badge, Report, 
 });
 
 test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Seleksi Admin (A12-A15)', async () => {
-  // 1. GET /oprec?status=open (2 oprec) & ?status=closed (1 oprec)
   const openList = await api('/oprec?status=open', { token: aldoToken });
   assert.equal(openList.status, 200);
   assert.equal(openList.json.meta.total, 2);
@@ -205,7 +196,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(closedList.status, 200);
   assert.equal(closedList.json.meta.total, 1);
 
-  // 2. Daftar ke oprec yang sudah tutup -> 409 OPREC_CLOSED
   const closedFd = new FormData();
   closedFd.set('full_name', 'Aldo Septia Elvawan');
   closedFd.set('nim', '2411522013');
@@ -220,7 +210,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(closedAttempt.status, 409);
   assert.equal(closedAttempt.json.error.code, 'OPREC_CLOSED');
 
-  // 3. Unggah berkas dengan jenis salah (gambar ke slot KTM yang meminta PDF) -> 415 UNSUPPORTED_FILE_TYPE
   const badMimeFd = new FormData();
   badMimeFd.set('full_name', 'Aldo Septia Elvawan');
   badMimeFd.set('nim', '2411522013');
@@ -245,7 +234,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(badMimeRes.status, 415);
   assert.equal(badMimeRes.json.error.code, 'UNSUPPORTED_FILE_TYPE');
 
-  // 4. Pendaftaran valid (KTM PDF + Portofolio PDF) -> 201 Created
   const makeValidForm = () => {
     const fd = new FormData();
     fd.set('full_name', 'Aldo Septia Elvawan');
@@ -282,7 +270,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(reg1.json.data.files.length, 2);
   const firstRegId = reg1.json.data.id;
 
-  // 5. Daftar lagi saat masih aktif -> 409 ALREADY_REGISTERED
   const dupReg = await api(`/oprec/${OPREC_NEO_ID}/registrations`, {
     method: 'POST',
     token: aldoToken,
@@ -291,7 +278,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(dupReg.status, 409);
   assert.equal(dupReg.json.error.code, 'ALREADY_REGISTERED');
 
-  // 6. Soft-cancel pendaftaran pertama (DELETE -> 204), lalu daftar ulang HARUS BISA (partial unique index!)
   const cancelRes = await api(`/registrations/${firstRegId}`, {
     method: 'DELETE',
     token: aldoToken,
@@ -306,7 +292,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(reg2.status, 201);
   const activeRegId = reg2.json.data.id;
 
-  // 7. PATCH /registrations/:id mengubah prodi saat masih menunggu
   const patchFd = new FormData();
   patchFd.set('prodi', 'Sistem Informasi (S1)');
   const patched = await api(`/registrations/${activeRegId}`, {
@@ -317,7 +302,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(patched.status, 200);
   assert.equal(patched.json.data.prodi, 'Sistem Informasi (S1)');
 
-  // 8. NFR-04: Unduh berkas privat hanya boleh oleh pemilik atau admin UKM terkait
   const fileId = reg2.json.data.files[0].id;
   const farrelDownload = await api(
     `/registrations/${activeRegId}/files/${fileId}`,
@@ -338,7 +322,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   );
   assert.equal(adminDownload.status, 200);
 
-  // 9. Proteksi A6 (409 SLOT_HAS_FILES) & A7 (409 HAS_REGISTRATIONS) saat sudah ada pendaftar
   const tryDeleteSlot = await api(`/admin/posts/${OPREC_NEO_ID}`, {
     method: 'PATCH',
     token: lutfiToken,
@@ -354,8 +337,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(tryDeleteOprec.status, 409);
   assert.equal(tryDeleteOprec.json.error.code, 'HAS_REGISTRATIONS');
 
-  // 10. Admin mengubah status pendaftaran (A15):
-  // - Lompat menunggu -> diterima harus ditolak 409 INVALID_TRANSITION
   const badTrans = await api(`/admin/registrations/${activeRegId}/status`, {
     method: 'PATCH',
     token: lutfiToken,
@@ -364,7 +345,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(badTrans.status, 409);
   assert.equal(badTrans.json.error.code, 'INVALID_TRANSITION');
 
-  // - Transisi valid menunggu -> seleksi + notifikasi registration_status untuk Aldo
   const okTrans = await api(`/admin/registrations/${activeRegId}/status`, {
     method: 'PATCH',
     token: lutfiToken,
@@ -374,7 +354,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(okTrans.json.data.status, 'seleksi');
   assert.equal(okTrans.json.data.can_modify, false);
 
-  // Mahasiswa tidak boleh lagi membatalkan setelah status seleksi -> 409 REGISTRATION_LOCKED
   const lockedCancel = await api(`/registrations/${activeRegId}`, {
     method: 'DELETE',
     token: aldoToken,
@@ -382,14 +361,12 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
   assert.equal(lockedCancel.status, 409);
   assert.equal(lockedCancel.json.error.code, 'REGISTRATION_LOCKED');
 
-  // Cek notifikasi registration_status diterima oleh Aldo
   const regNotifs = await api('/notifications?type=registration_status', {
     token: aldoToken,
   });
   assert.equal(regNotifs.status, 200);
   assert.ok(regNotifs.json.data.some((n) => n.ref_id === activeRegId));
 
-  // Bersihkan berkas & baris pendaftaran uji agar DB kembali ke kondisi seed awal
   const savedFiles = await db.query(
     'SELECT file_path FROM oprec_registration_files WHERE registration_id = ANY($1::uuid[])',
     [[firstRegId, activeRegId]]
@@ -409,7 +386,6 @@ test('Tahap 5: Modul 3 Oprec Upload per Slot, Soft-Cancel, Daftar Ulang, & Selek
 });
 
 test('Tahap 5: Website Admin CRUD UKM & Postingan + Notifikasi new_post (A1-A8)', async () => {
-  // 1. A1 GET /admin/ukm: Lutfi mengelola 2 UKM, Superadmin mengelola 20 UKM, Aldo ditolak 403
   const aldoAdmin = await api('/admin/ukm', { token: aldoToken });
   assert.equal(aldoAdmin.status, 403);
 
@@ -421,7 +397,6 @@ test('Tahap 5: Website Admin CRUD UKM & Postingan + Notifikasi new_post (A1-A8)'
   assert.equal(superUkm.status, 200);
   assert.equal(superUkm.json.meta.total, 20);
 
-  // 2. A5 POST /admin/posts oleh Lutfi di Neo Telemetri -> otomatis mengirim notifikasi new_post ke Aldo & Farrel
   const newPostRes = await api('/admin/posts', {
     method: 'POST',
     token: lutfiToken,
@@ -439,14 +414,12 @@ test('Tahap 5: Website Admin CRUD UKM & Postingan + Notifikasi new_post (A1-A8)'
   assert.equal(newPostRes.status, 201);
   const createdPostId = newPostRes.json.data.id;
 
-  // Pastikan notifikasi new_post masuk untuk follower (Aldo)
   const newPostNotifs = await api('/notifications?type=new_post', {
     token: aldoToken,
   });
   assert.equal(newPostNotifs.status, 200);
   assert.ok(newPostNotifs.json.data.some((n) => n.post_id === createdPostId));
 
-  // 3. A7 DELETE /admin/posts/:id menghapus post tersebut (dan otomatis cascade menghapus notifikasinya)
   const delPost = await api(`/admin/posts/${createdPostId}`, {
     method: 'DELETE',
     token: lutfiToken,

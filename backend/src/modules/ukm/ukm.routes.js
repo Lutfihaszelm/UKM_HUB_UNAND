@@ -13,9 +13,6 @@ const { requireAuth } = require('../../middlewares/auth.middleware');
 
 const router = express.Router();
 
-/**
- * Memetakan baris query UKM ke Objek UKM sesuai docs/api-contract.md.
- */
 function formatUkmRow(req, row) {
   return {
     id: row.id,
@@ -31,9 +28,6 @@ function formatUkmRow(req, row) {
   };
 }
 
-/**
- * Mengambil satu Objek UKM berdasarkan ID (dipakai GET /ukm/:id & endpoint admin).
- */
 async function fetchSingleUkm(req, ukmId, userId, client = db) {
   if (!isUuid(ukmId)) {
     throw Errors.notFound();
@@ -73,10 +67,6 @@ async function fetchSingleUkm(req, ukmId, userId, client = db) {
   return formatUkmRow(req, res.rows[0]);
 }
 
-/**
- * 4. GET /api/v1/ukm
- * Daftar dan pencarian UKM (?q=..., ?followed=true, ?page=1&limit=20).
- */
 router.get(
   '/ukm',
   requireAuth,
@@ -116,7 +106,6 @@ router.get(
     const limitIdx = whereParams.length + 2;
     const offsetIdx = whereParams.length + 3;
 
-    // Urutan tampil awal menonjolkan AIESEC, Neo Telemetri, & MAPALA sesuai desain Figma
     const listRes = await db.query(
       `SELECT
          u.id,
@@ -159,10 +148,6 @@ router.get(
   })
 );
 
-/**
- * 5. GET /api/v1/ukm/:id
- * Detail profil satu UKM.
- */
 router.get(
   '/ukm/:id',
   requireAuth,
@@ -172,10 +157,6 @@ router.get(
   })
 );
 
-/**
- * 6. PUT /api/v1/ukm/:id/follow
- * Mengikuti UKM (Idempoten: tetap 200 bila dipanggil berulang).
- */
 router.put(
   '/ukm/:id/follow',
   requireAuth,
@@ -205,10 +186,6 @@ router.put(
   })
 );
 
-/**
- * 7. DELETE /api/v1/ukm/:id/follow
- * Berhenti mengikuti UKM (Idempoten: tetap 200 bila dipanggil berulang).
- */
 router.delete(
   '/ukm/:id/follow',
   requireAuth,

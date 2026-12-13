@@ -31,11 +31,6 @@ function formatNotificationRow(row) {
   };
 }
 
-/**
- * 27. GET /api/v1/notifications
- * Daftar & polling notifikasi tiap 30 detik (?since=...&unread=true&type=...&page=1&limit=20).
- * Mengembalikan meta.unread_count dan meta.server_time dari jam PostgreSQL.
- */
 router.get(
   '/notifications',
   requireAuth,
@@ -69,8 +64,6 @@ router.get(
     }
 
     const params = [req.user.id];
-    // Notifikasi new_post untuk post terjadwal disimpan dengan created_at = waktu
-    // tayang, jadi baru "terkirim" (terlihat saat polling) ketika waktunya tiba.
     const conditions = ['n.user_id = $1', 'n.created_at <= now()'];
 
     if (sinceDate) {
@@ -89,7 +82,6 @@ router.get(
 
     const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
-    // Ambil server_time dan unread_count langsung dari PostgreSQL agar bebas selisih jam HP
     const metaRes = await db.query(
       `SELECT
          now() AS server_time,
@@ -130,10 +122,6 @@ router.get(
   })
 );
 
-/**
- * 28. PATCH /api/v1/notifications/:id/read
- * Tandai satu notifikasi milik sendiri sebagai sudah dibaca (idempoten).
- */
 router.patch(
   '/notifications/:id/read',
   requireAuth,
@@ -164,10 +152,6 @@ router.patch(
   })
 );
 
-/**
- * 29. POST /api/v1/notifications/read-all
- * Tandai semua notifikasi milik pengguna sebagai sudah dibaca.
- */
 router.post(
   '/notifications/read-all',
   requireAuth,
@@ -183,10 +167,6 @@ router.post(
   })
 );
 
-/**
- * 30. POST /api/v1/devices
- * Daftarkan FID perangkat. FID yang pindah akun ikut dipindahkan.
- */
 router.post(
   '/devices',
   requireAuth,
@@ -204,10 +184,6 @@ router.post(
   })
 );
 
-/**
- * 31. DELETE /api/v1/devices/:fid
- * Hapus FID milik sendiri (dipanggil saat logout).
- */
 router.delete(
   '/devices/:fid',
   requireAuth,

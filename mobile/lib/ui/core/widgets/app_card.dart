@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 
-/// Kartu putih membulat dengan bayangan hijau — gaya kartu standar aplikasi.
-/// Sebelumnya dekorasi ini ditulis ulang di setiap screen.
 class AppCard extends StatelessWidget {
   final Widget child;
   final Color? color;
@@ -16,7 +14,6 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
   });
 
-  /// Dekorasi yang sama, dipakai juga untuk elemen non-kartu (mis. poster).
   static BoxDecoration decoration({Color? color}) => BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(20),

@@ -3,7 +3,6 @@ import 'package:ukm_hub/data/model/ukm_dummy_data.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/ukm.dart';
 
-/// Kontrak sumber data UKM.
 abstract class UkmRepository {
   Future<List<Ukm>> fetchUkms({
     String? query,
@@ -14,14 +13,11 @@ abstract class UkmRepository {
 
   Future<Ukm> fetchUkmById(String id);
 
-  /// `PUT /ukm/{id}/follow`.
   Future<FollowResult> follow(String id);
 
-  /// `DELETE /ukm/{id}/follow`.
   Future<FollowResult> unfollow(String id);
 }
 
-/// Implementasi remote ke PostgreSQL melalui Express `/api/v1/ukm`.
 class RemoteUkmRepository implements UkmRepository {
   const RemoteUkmRepository(this._client);
 
@@ -51,7 +47,6 @@ class RemoteUkmRepository implements UkmRepository {
         .map((m) => _enrichWithMetadata(Ukm.fromJson(Map<String, dynamic>.from(m))))
         .toList();
 
-    // Tambahkan BEM KM UNAND bila server belum menyediakannya di seed database.
     final hasBemKm = items.any((u) => u.name.toLowerCase().contains('bem km'));
     if (!hasBemKm && !onlyFollowed) {
       final bemKm = kDummyUkmList.firstWhere(
@@ -125,9 +120,6 @@ class RemoteUkmRepository implements UkmRepository {
     return FollowResult.fromJson(map);
   }
 
-  /// Melengkapi metadata visual (`category`, `icon`, `color`, `history`, dll.)
-  /// yang belum ada pada skema tabel `ukm` di PostgreSQL agar filter kategori
-  /// dan tampilan detail Modul 1 tetap utuh.
   Ukm _enrichWithMetadata(Ukm ukm) {
     final targetName = ukm.name.trim().toLowerCase();
     Ukm? match;
@@ -152,7 +144,6 @@ class RemoteUkmRepository implements UkmRepository {
   }
 }
 
-/// Implementasi dummy dengan latensi kecil untuk unit/widget test terisolasi.
 class FakeUkmRepository implements UkmRepository {
   const FakeUkmRepository({this.delay = const Duration(milliseconds: 180)});
 

@@ -12,15 +12,6 @@ import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 import 'package:ukm_hub/ui/profile/view_models/profile_photo_view_model.dart';
 
-/// Halaman Profile (Profile Screen) untuk aplikasi "UKM Hub Unand".
-///
-/// Memiliki desain Glassmorphism autentik (ala-ala glass) persis sesuai mockup:
-/// - Foto pengguna asli dengan kartu kaca buram (frosted glass) di atasnya.
-/// - Efek glassmorphic menggunakan BackdropFilter blur, border putih bercahaya, dan gradasi transparan.
-/// - Bottom sheet hijau (#2C6E49) yang terletak di bawah kartu kaca.
-/// - Parameter dinamis [isCurrentUser] untuk membedakan Profil Pribadi & Profil Orang Lain.
-/// - Fitur fungsional: Ganti/hapus foto (tersimpan di server lewat
-///   [ProfilePhotoViewModel]), Edit Profil lengkap (Nama, Tanggal/Tempat Lahir, Alamat, Bio).
 class ProfileScreen extends ConsumerStatefulWidget {
   final bool isCurrentUser;
   final bool showBottomNav;
@@ -40,15 +31,12 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  // Warna Utama & Tema
   static const Color primaryGreen = Color(0xFF2C6E49);
   static const Color ukmBlueColor = Color(0xFF027FF3);
   static const Color followingContainerColor = Color(0xFF387B55);
 
-  // StorageService
   final _storage = StorageService.instance;
 
-  // Data Profil Pengguna (Stateful agar bisa diedit langsung secara reaktif)
   late String _nama;
   late String _tanggalLahir;
   late String _tempatLahir;
@@ -65,7 +53,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _loadFromStorage() {
     final displayName = _storage.displayName;
-    // Kapitalkan huruf pertama untuk tampilan
     final capitalizedName = displayName.isNotEmpty
         ? displayName[0].toUpperCase() + displayName.substring(1)
         : 'Pengguna';
@@ -79,7 +66,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         : 'Sebenarnya Ku ingin mengungkapkan rasa tapi mengapa';
   }
 
-  // ── Pilih Foto Profil dari Galeri atau Kamera ──────────────────────────────
   Future<void> _pickImage(ImageSource source) async {
     if (_isPickingImage) return;
     setState(() => _isPickingImage = true);
@@ -92,7 +78,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         maxWidth: 1200,
       );
       if (file == null || !mounted) return;
-      // Kamera/galeri selesai; selanjutnya indikator mengikuti ViewModel.
       setState(() => _isPickingImage = false);
       final error = await ref
           .read(profilePhotoViewModelProvider.notifier)
@@ -125,7 +110,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ── Tampilkan bottom sheet pilihan sumber foto ─────────────────────────────
   void _showPhotoSourcePicker() {
     final hasPhoto = ref.read(currentUserProvider)?.avatarUrl != null;
     showModalBottomSheet(
@@ -231,9 +215,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ── Membangun widget foto profil (URL dari server, atau inisial) ──────────
   Widget _buildProfilePhoto(double height) {
-    // Profil orang lain belum punya data dari server; tampil inisial.
     final avatarUrl = widget.isCurrentUser
         ? ref.watch(currentUserProvider)?.avatarUrl
         : null;
@@ -251,10 +233,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ── Tombol ganti foto (hanya profil pribadi) ────────────────────────────────
-  // Diletakkan di lapisan paling atas, di kanan atas foto. Dulu di kanan bawah
-  // foto, tetapi di layar 393 x 852 tertutup kotak bio sehingga tidak bisa
-  // diketuk.
   Widget _buildChangePhotoButton() {
     final busy = _isPickingImage || ref.watch(profilePhotoViewModelProvider);
     return Semantics(
@@ -320,7 +298,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.white,
-      // ─── AppBar Transparan dengan Tombol Kembali di Kiri Atas ───
       appBar: widget.showBackButton
           ? AppBar(
               backgroundColor: Colors.transparent,
@@ -354,10 +331,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             )
           : null,
-      // ─── Body: Stack (Foto Wajah + Green Sheet + Floating Glass Card) ───
       body: Stack(
         children: [
-          // 1. Layer Paling Bawah: Foto Wajah (dari asset atau file)
           Positioned(
             top: 0,
             left: 0,
@@ -366,7 +341,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: _buildProfilePhoto(screenHeight * 0.68),
           ),
 
-          // 2. Layer Tengah: Bottom Sheet Hijau (#2C6E49) di Bagian Bawah
           Positioned(
             top: screenHeight * 0.64,
             left: 0,
@@ -380,38 +354,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
 
-          // 3. Layer Atas: Konten Scrollable (Kartu Kaca Glassmorphic + Bio)
           SafeArea(
             child: Column(
               children: [
-                // Ruang kosong untuk memperlihatkan wajah di bagian atas
                 SizedBox(height: screenHeight * 0.36),
 
-                // Area Konten Scrollable (Bebas RenderFlex Overflow)
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
-                        // Kartu Glassmorphic (Ala-ala Glass dengan BackdropFilter Blur)
                         _buildGlassmorphismCard(),
 
                         const SizedBox(height: 14),
 
-                        // Area Bio Dinamis
                         if (widget.isCurrentUser) ...[
-                          // Profil Pribadi: Kotak "Tambahkan Bio" (Bisa diklik untuk input bio)
                           _buildPersonalBioBox(),
                           const SizedBox(height: 12),
                           _buildLogoutButton(),
                         ] else ...[
-                          // Profil Orang Lain: Kotak Bio Statis
                           _buildOtherBioBox(),
 
                           const SizedBox(height: 14),
 
-                          // Section "Mengikuti" + 4 Ikon UKM
                           _buildFollowingSection(),
                         ],
 
@@ -424,7 +390,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
 
-          // 4. Tombol ganti foto, di atas semua lapisan agar selalu bisa diketuk.
           if (widget.isCurrentUser)
             Positioned(
               top: MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
@@ -433,16 +398,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
         ],
       ),
-      // ─── Bottom Navigation Bar dengan Indikator Aktif pada Profil ───
       bottomNavigationBar: widget.showBottomNav
           ? _ProfileBottomNavBar(context: context)
           : null,
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 1. Kartu Glassmorphic Autentik (Ala-ala Glass dengan Frosted Blur)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildGlassmorphismCard() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -481,7 +442,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Teks Nama
               if (widget.isCurrentUser)
                 RichText(
                   textAlign: TextAlign.center,
@@ -517,7 +477,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
               const SizedBox(height: 6),
 
-              // Tanggal & Tempat Lahir / Alamat
               Text(
                 '$_tanggalLahir\n$_alamat',
                 textAlign: TextAlign.center,
@@ -529,7 +488,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
 
-              // Tombol "Edit Profile" (Hanya pada Profil Pribadi)
               if (widget.isCurrentUser) ...[
                 const SizedBox(height: 14),
                 SizedBox(
@@ -564,9 +522,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 2. Kotak Bio untuk Profil Pribadi (Bisa Diklik untuk Tambah / Edit Bio)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildPersonalBioBox() {
     final hasBio = _bio.trim().isNotEmpty;
 
@@ -675,9 +630,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 3. Kotak Bio untuk Profil Orang Lain
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildOtherBioBox() {
     return Container(
       width: double.infinity,
@@ -705,9 +657,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 4. Section "Mengikuti" + 4 Ikon UKM (Khusus Profil Orang Lain)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildFollowingSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -801,9 +750,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 5. Fungsi Modal: Edit Profile Lengkap (Nama, TTL, Alamat, Bio)
-  // ─────────────────────────────────────────────────────────────────────────────
   void _showEditProfileModal() {
     final namaController = TextEditingController(text: _nama);
     final tempatLahirController = TextEditingController(text: _tempatLahir);
@@ -832,7 +778,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Handle Bar
                 Center(
                   child: Container(
                     width: 40,
@@ -845,7 +790,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Judul Modal
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -866,7 +810,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const Divider(),
                 const SizedBox(height: 8),
 
-                // Field 1: Nama
                 _buildFormField(
                   label: 'Nama Lengkap / Panggilan',
                   controller: namaController,
@@ -874,7 +817,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Field 2: Tempat Lahir
                 _buildFormField(
                   label: 'Tempat Lahir',
                   controller: tempatLahirController,
@@ -882,7 +824,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Field 3: Tanggal Lahir
                 _buildFormField(
                   label: 'Tanggal Lahir',
                   controller: tanggalLahirController,
@@ -890,7 +831,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Field 4: Alamat / Domisili
                 _buildFormField(
                   label: 'Alamat / Domisili',
                   controller: alamatController,
@@ -898,7 +838,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Field 5: Bio
                 _buildFormField(
                   label: 'Bio',
                   controller: bioController,
@@ -907,7 +846,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Tombol Simpan
                 SizedBox(
                   width: double.infinity,
                   height: 46,
@@ -921,8 +859,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       final newAlamat = alamatController.text.trim();
                       final newBio = bioController.text.trim();
 
-                      // Simpan nama ke server (PATCH /me) + sesi lokal agar
-                      // komentar & header profil ikut diperbarui.
                       if (newNama.isNotEmpty) {
                         User? updatedUser;
                         try {
@@ -930,7 +866,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               .read(authRepositoryProvider)
                               .updateDisplayName(newNama);
                         } catch (_) {
-                          // Fallback lokal bila server belum mendukung PATCH /me.
                           final existing = ref.read(currentUserProvider);
                           if (existing != null) {
                             updatedUser = User.fromJson({
@@ -954,7 +889,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         }
                       }
 
-                      // Simpan biodata tambahan ke StorageService
                       await Future.wait([
                         if (newTempatLahir.isNotEmpty)
                           _storage.setProfileBirthPlace(newTempatLahir),
@@ -1010,9 +944,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 6. Fungsi Modal: Tambah / Edit Bio Langsung
-  // ─────────────────────────────────────────────────────────────────────────────
   void _showEditBioModal() {
     final bioController = TextEditingController(text: _bio);
 
@@ -1182,9 +1113,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Sub-Widget: Bottom Navigation Bar dengan Indikator Aktif pada Profil
-// ─────────────────────────────────────────────────────────────────────────────
 class _ProfileBottomNavBar extends StatelessWidget {
   final BuildContext context;
 
@@ -1203,7 +1131,6 @@ class _ProfileBottomNavBar extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         clipBehavior: Clip.none,
         children: [
-          // Garis Arch / Lengkungan Halus di Atas Bar Hijau
           Positioned(
             top: -12,
             left: 12,
@@ -1220,7 +1147,6 @@ class _ProfileBottomNavBar extends StatelessWidget {
             ),
           ),
 
-          // Bar Utama Hijau #2C6E49
           Container(
             padding: EdgeInsets.only(bottom: bottomPadding > 0 ? bottomPadding * 0.4 : 0),
             height: 64 + (bottomPadding > 0 ? bottomPadding * 0.4 : 0),
@@ -1231,7 +1157,6 @@ class _ProfileBottomNavBar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                // 1. Home
                 _buildNavItem(
                   icon: Icons.home_outlined,
                   isActive: false,
@@ -1245,7 +1170,6 @@ class _ProfileBottomNavBar extends StatelessWidget {
                   },
                 ),
 
-                // 2. UKM
                 _buildNavItem(
                   icon: Icons.apartment_outlined,
                   isActive: false,
@@ -1259,7 +1183,6 @@ class _ProfileBottomNavBar extends StatelessWidget {
                   },
                 ),
 
-                // 3. Aktivitas
                 _buildNavItem(
                   icon: Icons.assignment_outlined,
                   isActive: false,
@@ -1273,7 +1196,6 @@ class _ProfileBottomNavBar extends StatelessWidget {
                   },
                 ),
 
-                // 4. Profil (Aktif dengan Garis Pill)
                 _buildNavItem(
                   icon: Icons.person_outline_rounded,
                   isActive: true,

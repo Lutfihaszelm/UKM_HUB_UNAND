@@ -1,8 +1,6 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
-// Tanpa rahasia JWT sendiri, siapa pun yang membaca repo bisa memalsukan token.
-// Lebih aman server gagal start daripada diam-diam memakai nilai bawaan.
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error(
     'JWT_SECRET di backend/.env wajib diisi (minimal 32 karakter). Salin .env.example lalu isi nilainya.'

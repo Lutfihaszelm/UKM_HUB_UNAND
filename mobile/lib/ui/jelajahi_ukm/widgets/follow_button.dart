@@ -6,16 +6,6 @@ import 'package:ukm_hub/ui/jelajahi_ukm/view_models/follow_provider.dart';
 
 enum FollowButtonVariant { list, detail }
 
-/// Tombol Ikuti/Diikuti yang terhubung ke [followedUkmIdsProvider].
-///
-/// [FollowButtonVariant.list] dipakai di kartu daftar UKM (hijau),
-/// [FollowButtonVariant.detail] dipakai di halaman profil: hitam saat
-/// "Follow", lalu abu-abu pudar saat sudah "Following".
-/// Tombol bookmark pada kartu daftar UKM.
-///
-/// Mengikuti desain Figma: ikon bookmark di kanan atas kartu. Status follow
-/// tetap memakai [followedUkmIdsProvider], hanya bentuk visualnya yang berbeda
-/// dari [FollowButton].
 class FollowBookmarkButton extends ConsumerWidget {
   const FollowBookmarkButton({super.key, required this.ukmId, this.ukmName});
 

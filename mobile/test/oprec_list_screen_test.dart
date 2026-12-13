@@ -11,8 +11,6 @@ import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/home/widgets/home_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_list_screen.dart';
 
-/// Font test (Ahem) jauh lebih lebar dari font asli, jadi peringatan overflow
-/// layout diabaikan; yang diuji adalah isi dan perilaku layar.
 void _ignoreOverflow() {
   final original = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -78,7 +76,6 @@ void main() {
     expect(find.text('Ditutup : 17 Agustus 2030'), findsOneWidget);
     expect(find.text('DAFTAR'), findsNWidgets(2));
 
-    // Tenggat terdekat di atas.
     final neoY = tester.getTopLeft(find.text('Neo Telemetri')).dy;
     final aiesecY = tester.getTopLeft(find.text('AIESEC')).dy;
     expect(neoY, lessThan(aiesecY));
@@ -153,7 +150,7 @@ void main() {
   testWidgets('Tab ke-3 Home membuka daftar Open Recruitment', (tester) async {
     _ignoreOverflow();
     await tester.pumpWidget(_app(_repo(), home: const HomeScreen()));
-    await tester.pump(const Duration(seconds: 3)); // tunggu loading Home
+    await tester.pump(const Duration(seconds: 3));
 
     await tester.tap(find.byIcon(Icons.assignment_outlined));
     await tester.pumpAndSettle();
@@ -162,9 +159,6 @@ void main() {
     expect(find.text('Cari open recruitment'), findsOneWidget);
   });
 
-  // Regresi: di iPhone 16 (393 x 852) nama lengkap di kapsul profil dulu
-  // mendorong kolom judul sampai overflow. Tanpa _ignoreOverflow, jadi
-  // overflow apa pun di header membuat test ini gagal.
   testWidgets('Header tidak overflow di layar 393 dengan nama panjang',
       (tester) async {
     SharedPreferences.setMockInitialValues(

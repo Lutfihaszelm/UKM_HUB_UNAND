@@ -5,12 +5,6 @@ import 'package:ukm_hub/data/repositories/notification_repository.dart';
 import 'package:ukm_hub/data/repositories/post_repository.dart';
 import 'package:ukm_hub/data/repositories/ukm_repository.dart';
 
-/// Provider repository Modul 1.
-///
-/// Ketika pengguna sudah login (token JWT tersedia di [authTokenProvider]),
-/// seluruh fitur Modul 1 otomatis berkomunikasi langsung ke REST API PostgreSQL
-/// (`/api/v1`). Saat dijalankan pada lingkungan widget test tanpa sesi login,
-/// otomatis menggunakan Fake Repository agar test tetap deterministik.
 final ukmRepositoryProvider = Provider<UkmRepository>((ref) {
   final token = ref.watch(authTokenProvider);
   if (token != null && token.isNotEmpty) {

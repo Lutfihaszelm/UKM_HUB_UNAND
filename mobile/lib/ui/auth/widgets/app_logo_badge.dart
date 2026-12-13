@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 
-/// Logo badge shown on Splash & Login using the official Unand Building emblem.
 class AppLogoBadge extends StatelessWidget {
   const AppLogoBadge({
     super.key,

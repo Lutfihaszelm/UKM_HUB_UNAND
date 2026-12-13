@@ -1,15 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Model UKM untuk Modul 1.
-///
-/// Field utama mengikuti kontrak API `docs/api-contract.md` (Objek UKM):
-/// id, name, description, contact, logo_url, banner_url, is_verified,
-/// follower_count, followed_by_me, has_open_oprec.
-///
-/// Field tambahan (icon, color, category, instagram, email, website, history)
-/// hanya dipakai untuk tampilan/data dummy sampai backend menyediakan field
-/// tersebut. Saat integrasi API, field ini boleh dibiarkan null dan UI akan
-/// menyembunyikan baris yang kosong.
 class Ukm {
   const Ukm({
     required this.id,
@@ -35,7 +25,6 @@ class Ukm {
   final String name;
   final String description;
 
-  /// Kontak utama dari API (bisa email, Instagram, atau URL).
   final String? contact;
   final String? logoUrl;
   final String? bannerUrl;
@@ -44,7 +33,6 @@ class Ukm {
   final bool followedByMe;
   final bool hasOpenOprec;
 
-  /// Metadata tampilan (bukan bagian dari kontrak API).
   final IconData icon;
   final Color color;
   final String? category;
@@ -52,8 +40,6 @@ class Ukm {
   final String? email;
   final String? website;
 
-  /// Teks profil tambahan untuk section "Sejarah".
-  /// Sementara hanya tersedia di data dummy; backend belum punya field ini.
   final String? history;
 
   Ukm copyWith({
@@ -127,8 +113,6 @@ class Ukm {
   }
 }
 
-/// Hasil endpoint follow/unfollow: `{"data": {"followed": true,
-/// "follower_count": 121}}`.
 class FollowResult {
   const FollowResult({required this.followed, required this.followerCount});
 

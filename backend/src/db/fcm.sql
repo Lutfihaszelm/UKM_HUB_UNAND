@@ -1,5 +1,3 @@
--- Tambahan FCM. Aman dijalankan berulang, juga pada database yang sudah berisi data.
--- DEFAULT now() sekali pakai: notifikasi lama dianggap sudah terkirim.
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS pushed_at timestamptz DEFAULT now();
 ALTER TABLE notifications ALTER COLUMN pushed_at DROP DEFAULT;
 CREATE INDEX IF NOT EXISTS ix_notifications_unpushed ON notifications (created_at) WHERE pushed_at IS NULL;

@@ -13,8 +13,6 @@ import 'package:ukm_hub/ui/post_detail/widgets/comment_section.dart';
 import 'package:ukm_hub/ui/post_detail/widgets/post_share_sheet.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Detail postingan dari server: isi, lampiran, statistik like/komentar,
-/// dan diskusi komentar dengan layout template kartu bawah putih.
 class UkmPostDetailScreen extends ConsumerStatefulWidget {
   const UkmPostDetailScreen({super.key, required this.post});
 
@@ -156,7 +154,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
           resizeToAvoidBottomInset: true,
           body: Column(
             children: [
-              // ── Top Bar pada area latar hijau pucat (#EBF1EC) ──
               Container(
                 color: _topSageBg,
                 child: SafeArea(
@@ -202,7 +199,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                 ),
               ),
 
-              // ── Konten Scrollable: Foto Banner + Lembar Putih Melengkung ──
               Expanded(
                 child: Container(
                   color: _topSageBg,
@@ -210,7 +206,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                     controller: _scrollController,
                     padding: EdgeInsets.zero,
                     children: [
-                      // Foto banner bersudut melengkung di atas latar #EBF1EC
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
                         child: GestureDetector(
@@ -223,7 +218,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                         ),
                       ),
 
-                      // Lembar Putih Melengkung (isi postingan, statistik, & komentar)
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -236,7 +230,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Garis handle kecil di tengah atas lembar putih
                             Center(
                               child: Container(
                                 width: 42,
@@ -249,7 +242,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            // Baris Logo Petak Berbingkai Hitam + Nama UKM (klik -> Profil UKM)
                             InkWell(
                               onTap: () => _openUkmProfile(context, ref, detail),
                               borderRadius: BorderRadius.circular(14),
@@ -312,7 +304,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            // Judul Postingan
                             Text(
                               detail.title,
                               style: const TextStyle(
@@ -324,7 +315,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                             ),
                             const SizedBox(height: 10),
 
-                            // Isi / Deskripsi Postingan dari Database
                             Text(
                               detail.readableContent,
                               style: const TextStyle(
@@ -364,7 +354,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                               ),
                             ],
 
-                            // Lampiran (bila ada di database)
                             if (detail.attachments.isNotEmpty) ...[
                               const SizedBox(height: 18),
                               const Text(
@@ -382,7 +371,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                               ],
                             ],
 
-                            // Tombol Oprec bila postingan berkategori oprec
                             if (detail.category == 'oprec' &&
                                 detail.toOprecPost() != null) ...[
                               const SizedBox(height: 14),
@@ -448,7 +436,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
 
                             const SizedBox(height: 16),
 
-                            // ── Kartu Statistik Abu-abu (❤️ like | 💬 komentar    ⎋) ──
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -531,7 +518,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
 
                             const SizedBox(height: 20),
 
-                            // ── Bagian Daftar Komentar ──
                             KeyedSubtree(
                               key: _commentsAnchorKey,
                               child: CommentSection(
@@ -549,7 +535,6 @@ class _UkmPostDetailScreenState extends ConsumerState<UkmPostDetailScreen> {
                 ),
               ),
 
-              // ── Bar Input Komentar Bawah (Menempel di Bawah Layar) ──
               CommentBottomInputBar(
                 postId: detail.id,
                 targetNotifier: _targetNotifier,

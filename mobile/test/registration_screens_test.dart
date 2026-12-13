@@ -17,8 +17,6 @@ import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_list_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/registration_detail_screen.dart';
 
-/// Font test (Ahem) jauh lebih lebar dari font asli, jadi peringatan overflow
-/// layout diabaikan; yang diuji adalah isi dan perilaku layar.
 void _ignoreOverflow() {
   final original = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -53,7 +51,6 @@ Future<Registration> _register(FakeOprecRepository repo) =>
       files: {'ktm': XFile.fromData(Uint8List(1024), path: 'ktm.jpg')},
     );
 
-/// Scrollable milik ListView form (bukan Scrollable di dalam TextField).
 final _formScroll = find
     .descendant(
       of: find.byType(OprecFormScreen),
@@ -119,7 +116,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Riwayat Status'), findsOneWidget);
-      expect(find.text('Menunggu'), findsNWidgets(2)); // chip + garis waktu
+      expect(find.text('Menunggu'), findsNWidgets(2));
       expect(find.textContaining('oleh kamu'), findsOneWidget);
       expect(find.textContaining('sampai 17 Agustus 2030'), findsOneWidget);
 
@@ -146,7 +143,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Batalkan pendaftaran?'), findsOneWidget);
 
-      // "Tidak" menutup dialog tanpa mengubah apa pun.
       await tester.tap(find.text('Tidak'));
       await tester.pumpAndSettle();
       expect(
@@ -211,10 +207,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ubah Pendaftaran'), findsOneWidget);
-      expect(find.text('Nama Mahasiswa'), findsOneWidget); // terisi data lama
+      expect(find.text('Nama Mahasiswa'), findsOneWidget);
       final save = find.text('SIMPAN PERUBAHAN');
 
-      // Tanpa perubahan: tidak dikirim.
       await tester.scrollUntilVisible(save, 300, scrollable: _formScroll);
       await tester.ensureVisible(save);
       await tester.pumpAndSettle();
@@ -225,7 +220,6 @@ void main() {
         find.text('Sudah terunggah. Pilih lagi untuk mengganti.'),
         findsOneWidget,
       );
-      // Tunggu SnackBar hilang supaya tidak menutupi tombol simpan.
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
@@ -252,7 +246,7 @@ void main() {
       ))!;
       expect(saved.prodi, 'Informatika');
       expect(saved.name, 'Nama Mahasiswa');
-      expect(saved.files.single.name, 'ktm.jpg'); // berkas lama tetap
+      expect(saved.files.single.name, 'ktm.jpg');
     });
   });
 

@@ -8,7 +8,6 @@ import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 
-/// Berkas di memori; path tanpa folder supaya nama sama di semua OS.
 XFile _file(String name, int size) => XFile.fromData(Uint8List(size), path: name);
 
 const _slots = [
@@ -164,9 +163,8 @@ void main() {
 
       final again = await _submit(repo);
       final mine = await repo.fetchMyRegistrations();
-      expect(mine.map((x) => x.id), [again.id, r.id]); // terbaru lebih dulu
+      expect(mine.map((x) => x.id), [again.id, r.id]);
 
-      // Ringkasan post ikut terisi, seperti includePost di server.
       expect(mine.first.post?.title, 'Oprec Buka');
       expect(mine.first.post?.ukmName, 'UKM Buka');
       expect(mine.first.post?.closeAt, _openPost.closeDate);

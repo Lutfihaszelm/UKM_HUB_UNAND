@@ -4,10 +4,6 @@ const db = require('../config/db');
 const { Errors } = require('../utils/errors');
 const { asyncHandler, isUuid } = require('../utils/response');
 
-/**
- * Middleware wajib login (Bearer JWT) untuk seluruh endpoint kecuali
- * POST /auth/register dan POST /auth/login.
- */
 const requireAuth = asyncHandler(async (req, _res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -45,9 +41,6 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
   next();
 });
 
-/**
- * Middleware khusus endpoint /admin/* yang hanya boleh diakses superadmin.
- */
 const requireSuperadmin = (req, _res, next) => {
   if (!req.user || !req.user.is_superadmin) {
     return next(Errors.forbidden());
@@ -55,10 +48,6 @@ const requireSuperadmin = (req, _res, next) => {
   return next();
 };
 
-/**
- * Memeriksa apakah pengguna saat ini berhak mengelola ukmId tertentu
- * (tercatat di tabel ukm_admins atau is_superadmin = true).
- */
 async function canManageUkm(user, ukmId, client = db) {
   if (!user) return false;
   if (user.is_superadmin) return true;
@@ -71,9 +60,6 @@ async function canManageUkm(user, ukmId, client = db) {
   return check.rowCount > 0;
 }
 
-/**
- * Memastikan pengguna minimal merupakan superadmin atau pengurus salah satu UKM.
- */
 const requireAnyAdmin = asyncHandler(async (req, _res, next) => {
   if (req.user.is_superadmin) return next();
 

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 
-/// Logo UKM berbentuk lingkaran, dengan placeholder jika logo kosong/gagal dimuat.
-/// Sebelumnya kode ini diduplikasi di OprecDetailScreen dan OprecFormScreen.
 class UkmLogo extends StatelessWidget {
   final String? assetPath;
   final double size;
@@ -30,7 +28,6 @@ class UkmLogo extends StatelessWidget {
   }
 }
 
-/// Baris "logo + nama UKM" yang dipakai di header kartu oprec.
 class UkmHeader extends StatelessWidget {
   final String? logoAsset;
   final String ukmName;

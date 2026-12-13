@@ -11,7 +11,6 @@ let baseUrl;
 let origin;
 let token;
 
-// PNG 1x1 piksel yang valid.
 const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64'
@@ -40,7 +39,6 @@ async function me() {
   return json(res);
 }
 
-/** Path berkas di disk dari URL publik foto profil. */
 function diskPathOf(url) {
   return path.join(env.uploadsPublicDir, 'avatars', path.basename(new URL(url).pathname));
 }
@@ -60,7 +58,6 @@ before(async () => {
 });
 
 after(async () => {
-  // Kembalikan akun uji ke keadaan tanpa foto.
   await fetch(`${baseUrl}/me/avatar`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
@@ -70,16 +67,13 @@ after(async () => {
 });
 
 test('Foto profil: unggah, tampil di /me dan login, ganti, hapus', async () => {
-  // Awalnya tanpa foto: field tetap ada dan bernilai null.
   const before = await me();
   assert.ok('avatar_url' in before.data);
   assert.equal(before.data.avatar_url, null);
 
-  // Tanpa token -> 401.
   const unauth = await fetch(`${baseUrl}/me/avatar`, { method: 'PUT' });
   assert.equal(unauth.status, 401);
 
-  // Unggah pertama.
   const first = await putAvatar(PNG_1X1, 'foto saya.png');
   assert.equal(first.status, 200);
   const firstUrl = first.json.data.avatar_url;
@@ -87,12 +81,10 @@ test('Foto profil: unggah, tampil di /me dan login, ganti, hapus', async () => {
   assert.equal(first.json.data.nim, '2411522010');
   assert.ok(Array.isArray(first.json.data.managed_ukm));
 
-  // Berkas tersaji publik.
   const served = await fetch(firstUrl);
   assert.equal(served.status, 200);
   assert.ok(fs.existsSync(diskPathOf(firstUrl)));
 
-  // /me dan login ikut mengembalikan foto.
   assert.equal((await me()).data.avatar_url, firstUrl);
   const login = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
@@ -101,7 +93,6 @@ test('Foto profil: unggah, tampil di /me dan login, ganti, hapus', async () => {
   });
   assert.equal((await json(login)).data.user.avatar_url, firstUrl);
 
-  // Ganti foto: berkas lama dihapus dari disk.
   const second = await putAvatar(PNG_1X1, 'baru.jpg', { type: 'image/jpeg' });
   assert.equal(second.status, 200);
   const secondUrl = second.json.data.avatar_url;
@@ -109,7 +100,6 @@ test('Foto profil: unggah, tampil di /me dan login, ganti, hapus', async () => {
   assert.ok(!fs.existsSync(diskPathOf(firstUrl)));
   assert.ok(fs.existsSync(diskPathOf(secondUrl)));
 
-  // Hapus foto: null dan berkas hilang; panggilan ulang tetap 200.
   const del = await fetch(`${baseUrl}/me/avatar`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
@@ -145,13 +135,10 @@ test('Foto profil: menolak berkas kosong, bukan gambar, dan terlalu besar', asyn
   assert.equal(tooBig.json.error.code, 'FILE_TOO_LARGE');
   assert.match(tooBig.json.error.message, /2 MB/);
 
-  // Berkas yang ditolak tidak tertinggal di disk.
   assert.equal(countFiles(), filesBefore);
 
-  // Field salah nama -> 400.
   const wrongField = await putAvatar(PNG_1X1, 'a.png', { field: 'foto' });
   assert.equal(wrongField.status, 400);
 
-  // Foto tidak berubah setelah semua penolakan.
   assert.equal((await me()).data.avatar_url, null);
 });

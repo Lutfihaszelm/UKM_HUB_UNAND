@@ -10,10 +10,6 @@ import 'package:ukm_hub/domain/models/post.dart';
 import 'package:ukm_hub/domain/models/ukm.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/post_card.dart';
 
-/// FR-04 & FR-05: Feed informasi terkini dan filter/pencarian.
-///
-/// Feed ini adalah milik Modul 1 dan tidak mengubah Home. Entry point tersedia
-/// dari header halaman Jelajahi UKM.
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
 

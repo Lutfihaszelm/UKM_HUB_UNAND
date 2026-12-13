@@ -2,8 +2,6 @@ import 'package:ukm_hub/data/model/notification_dummy_data.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/notification_item.dart';
 
-/// Kontrak notifikasi. Endpoint asli: `GET /notifications`,
-/// `PATCH /notifications/{id}/read`, dan `POST /notifications/read-all`.
 abstract class NotificationRepository {
   Future<NotificationPage> fetchNotifications({
     DateTime? since,
@@ -17,7 +15,6 @@ abstract class NotificationRepository {
   Future<void> markAllRead();
 }
 
-/// Implementasi remote ke PostgreSQL melalui `/api/v1/notifications`.
 class RemoteNotificationRepository implements NotificationRepository {
   const RemoteNotificationRepository(this._client);
 
@@ -74,7 +71,6 @@ class RemoteNotificationRepository implements NotificationRepository {
   }
 }
 
-/// Implementasi dummy yang mengingat notifikasi yang sudah dibaca pada pengujian lokal.
 class FakeNotificationRepository implements NotificationRepository {
   FakeNotificationRepository({this.delay = const Duration(milliseconds: 120)})
     : _readIds = {

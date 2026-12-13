@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
-/// Halaman cadangan ketika route tidak dikenal atau argument tidak valid.
 class NotFoundScreen extends StatelessWidget {
  final String? routeName;
  final String message;

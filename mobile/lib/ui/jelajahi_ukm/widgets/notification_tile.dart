@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Baris notifikasi untuk satu kejadian (mis. `new_post`).
 class NotificationTile extends StatelessWidget {
   const NotificationTile({super.key, required this.notification, this.onTap});
 

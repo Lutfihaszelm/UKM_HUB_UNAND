@@ -1,4 +1,3 @@
-/// Kumpulan data dummy / fixture untuk pengujian unit & widget test.
 library;
 
 export 'package:ukm_hub/config/oprec_providers.dart' show kDummyOprecPosts;

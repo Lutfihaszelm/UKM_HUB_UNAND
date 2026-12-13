@@ -5,16 +5,6 @@ import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
 import 'package:ukm_hub/ui/post_detail/widgets/post_share_sheet.dart';
 
-/// Halaman Detail Postingan (Post Detail Screen) untuk aplikasi "UKM Hub Unand".
-///
-/// Fitur Utama:
-/// - Foto postingan proporsional seperti di beranda (tidak terpotong / tidak ter-zoom in/out secara paksa).
-/// - Ketika foto ditekan, membuka penampil interaktif layar penuh dengan fitur pinch-to-zoom (zoom in & out pakai jari).
-/// - Lembar putih (DraggableScrollableSheet) meluncur dari bawah dengan garis handle ("garis kecil").
-/// - Menekan atau menggeser garis kecil ke bawah akan memuat foto secara penuh (full).
-/// - Mengklik ikon komentar di kartu statistik secara otomatis menggeser lembar ke bawah menuju bagian komentar.
-/// - Bebas overflow ("bottom overflowed by 35 pixels" fixed).
-/// - Sistem komentar lengkap tersimpan di StorageService.
 class PostDetailScreen extends StatefulWidget {
   const PostDetailScreen({super.key});
 
@@ -23,36 +13,28 @@ class PostDetailScreen extends StatefulWidget {
 }
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
-  // Postingan aktif
   CampusPost? _post;
   bool _initialized = false;
 
-  // ID unik postingan
   String get _postId => _post?.id ?? 'post-rezim-gibran';
 
   bool _isLiked = false;
   int _likeCount = 1067;
 
-  // Filter komentar: 'popular' (Terpopuler) atau 'newest' (Terbaru)
   String _commentFilter = 'popular';
 
-  // Foto postingan (jika URL network)
   String? _postImageUrl;
 
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
 
-  // Controller untuk lembar geser konten (DraggableScrollableSheet)
   late final DraggableScrollableController _sheetController;
 
-  // ScrollController yang aktif dari DraggableScrollableSheet
   ScrollController? _activeScrollController;
 
-  // State balasan komentar
   String? _replyingToName;
   String? _replyingToCommentId;
 
-  // Set ID komentar yang sedang dalam animasi memudar (fade out)
   final Set<String> _fadingCommentIds = {};
 
   final _storage = StorageService.instance;
@@ -239,9 +221,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ── Menggeser otomatis ke bagian komentar saat klik logo komentar ──────────
   void _scrollToComments() {
-    // 1. Naikkan lembar hingga 0.95 agar bagian komentar leluasa dilihat
     if (_sheetController.isAttached && _sheetController.size < 0.85) {
       _sheetController.animateTo(
         0.95,
@@ -250,7 +230,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     }
 
-    // 2. Scroll konten ListView secara mulus ke bawah (posisi komentar)
     Future.delayed(const Duration(milliseconds: 200), () {
       if (_activeScrollController != null && _activeScrollController!.hasClients) {
         _activeScrollController!.animateTo(
@@ -263,7 +242,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
   }
 
-  // ── Penampil Foto Layar Penuh dengan fitur Pinch-to-Zoom (zoom in & out) ───
   void _openInteractiveImageViewer(BuildContext context) {
     Navigator.of(context).push(
       PageRouteBuilder(
@@ -275,7 +253,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             backgroundColor: Colors.transparent,
             body: Stack(
               children: [
-                // InteractiveViewer: mendukung gestur 2 jari untuk zoom in & out
                 Center(
                   child: InteractiveViewer(
                     minScale: 0.8,
@@ -285,7 +262,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ),
                 ),
 
-                // Tombol Tutup di Pojok Kiri Atas
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -672,9 +648,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
   }
 
-  // ===========================================================================
-  // BUILD METHOD
-  // ===========================================================================
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF1B5E3C);
@@ -685,15 +658,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // ─── 1. Foto Postingan Proporsional (Seperti di Beranda + Sentuh untuk Zoom) ───
           Positioned.fill(
             child: _buildBackgroundPhotoArea(),
           ),
 
-          // ─── 2. Top Bar Melayang: Tombol Back Bundar & Kapsul "You" ───
           _buildTopHeader(),
 
-          // ─── 3. Sliding White Sheet (DraggableScrollableSheet) ───
           DraggableScrollableSheet(
             controller: _sheetController,
             initialChildSize: 0.65,
@@ -702,7 +672,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             snap: true,
             snapSizes: const [0.10, 0.65, 0.95],
             builder: (context, scrollController) {
-              // Simpan scrollController agar bisa digeser secara programatik
               _activeScrollController = scrollController;
 
               return Container(
@@ -721,8 +690,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                   child: Column(
                     children: [
-                      // ── Handle Bar / "Garis Kecil" di Atas Nama UKM ──
-                      // Geser ke bawah atau sentuh untuk melihat foto secara penuh (full)
                       GestureDetector(
                         onTap: _toggleSheetExpand,
                         behavior: HitTestBehavior.opaque,
@@ -742,34 +709,27 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                       ),
 
-                      // ── Konten Scrollable Sheet (Detail Postingan & Komentar) ──
                       Expanded(
                         child: ListView(
                           controller: scrollController,
                           physics: const BouncingScrollPhysics(),
                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                           children: [
-                            // 1. Header UKM (Logo Bundar + Nama UKM)
                             _buildUkmHeader(primaryColor),
                             const SizedBox(height: 12),
 
-                            // 2. Judul Postingan
                             _buildPostTitle(),
                             const SizedBox(height: 10),
 
-                            // 3. Isi / Deskripsi Postingan
                             _buildPostContent(),
                             const SizedBox(height: 16),
 
-                            // 4. Baris Kartu Statistik (❤️ 1067 | 💬 5    ⎋)
                             _buildStatsCard(),
                             const SizedBox(height: 18),
 
-                            // 5. Header Komentar (Teks Komentar 5 + Tombol Filter Hijau)
                             _buildCommentsHeader(primaryColor),
                             const SizedBox(height: 14),
 
-                            // 6. Daftar Komentar
                             for (final comment in displayedComments)
                               _buildAnimatedCommentItem(comment, primaryColor),
 
@@ -778,7 +738,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                       ),
 
-                      // ── Bar Input Komentar Bawah (Hanya tampil saat sheet aktif, anti-overflow) ──
                       AnimatedBuilder(
                         animation: _sheetController,
                         builder: (context, _) {
@@ -802,9 +761,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 1. Area Foto Postingan Proporsional (Seperti Beranda)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildBackgroundPhotoArea() {
     return GestureDetector(
       onTap: () => _openInteractiveImageViewer(context),
@@ -815,13 +771,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Latar belakang foto dengan reduksi kontras lembut
             Opacity(
               opacity: 0.35,
               child: _buildImageWidget(fit: BoxFit.cover),
             ),
 
-            // Foto utama proporsional tanpa zoom in/out paksa (persis seperti di beranda)
             Positioned(
               top: 0,
               left: 0,
@@ -830,7 +784,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               child: _buildImageWidget(fit: BoxFit.contain),
             ),
 
-            // Gradien atas agar tombol Back & Kapsul "You" tetap kontras
             Positioned(
               top: 0,
               left: 0,
@@ -850,7 +803,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ),
             ),
 
-            // Indikator kecil petunjuk Zoom
             Positioned(
               top: MediaQuery.of(context).size.height * 0.34,
               right: 16,
@@ -900,9 +852,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     return _buildDefaultGraphicBanner(const Color(0xFF1B5E3C));
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 2. Top Bar Melayang
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildTopHeader() {
     return SafeArea(
       child: Padding(
@@ -979,9 +928,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 3. Header UKM di dalam Lembar Putih
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildUkmHeader(Color primaryColor) {
     return Row(
       children: [
@@ -1032,9 +978,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 4. Judul & Isi Postingan
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildPostTitle() {
     return Text(
       _post?.title ?? 'Postingan Dibuat buat Sembrono oleh Rezim, Gibran : Knock satu cik',
@@ -1064,9 +1007,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 5. Baris Kartu Statistik (❤️ 1067 | 💬 5    ⎋)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildStatsCard() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -1077,7 +1017,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       ),
       child: Row(
         children: [
-          // Heart Like Post
           GestureDetector(
             onTap: _togglePostLike,
             behavior: HitTestBehavior.opaque,
@@ -1102,7 +1041,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           ),
           const SizedBox(width: 14),
 
-          // Garis Pembatas Vertikal
           Container(
             width: 1.2,
             height: 20,
@@ -1110,7 +1048,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           ),
           const SizedBox(width: 14),
 
-          // Ikon & Jumlah Komentar -> Klik untuk otomatis geser ke bawah tempat komentar!
           GestureDetector(
             onTap: _scrollToComments,
             behavior: HitTestBehavior.opaque,
@@ -1135,7 +1072,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           ),
           const Spacer(),
 
-          // Tombol Share
           GestureDetector(
             onTap: _showShareModal,
             child: const Icon(
@@ -1149,9 +1085,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 6. Header Komentar (Komentar 5 + Filter Hijau)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildCommentsHeader(Color primaryColor) {
     return Row(
       children: [
@@ -1181,7 +1114,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ),
         const Spacer(),
 
-        // Tombol Bulat Hijau Filter (Terpopuler / Terbaru)
         PopupMenuButton<String>(
           initialValue: _commentFilter,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -1261,9 +1193,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 7. Item Komentar dengan Like di Kanan & Tombol Balas / Lapor di Bawah
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildAnimatedCommentItem(Map<String, dynamic> c, Color primaryColor) {
     final commentId = c['id'] as String;
     final isFading = _fadingCommentIds.contains(commentId);
@@ -1484,12 +1413,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 8. Bar Input Komentar Bawah (Anti-Overflow)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildBottomCommentInput(Color primaryColor) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    // Gunakan padding aman agar tidak overflow saat keyboard atau bilah navigasi aktif
     final safeBottomPadding = bottomInset > 0 ? 8.0 : 8.0;
 
     return Container(
@@ -1580,9 +1505,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Banner grafis default jika postingan tidak memiliki file gambar
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildDefaultGraphicBanner(Color primaryColor) {
     final gradient = _post?.bannerGradient ?? const [Color(0xFF004528), Color(0xFF1B6D24)];
     final icon = _post?.bannerIcon ?? Icons.workspace_premium;

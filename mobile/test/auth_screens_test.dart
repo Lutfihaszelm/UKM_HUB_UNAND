@@ -13,7 +13,6 @@ import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/auth/widgets/login_screen.dart';
 import 'package:ukm_hub/ui/auth/widgets/register_screen.dart';
 
-/// Repository palsu: mencatat data registrasi, hasil bisa diatur.
 class _FakeAuthRepository implements AuthRepository {
   Map<String, String>? registered;
   ApiException? registerError;
@@ -173,7 +172,6 @@ void main() {
     expect(find.text('BERANDA'), findsNothing);
   });
 
-  // Aturan proyek: layar muat di ponsel sempit dan teks diperbesar 130%.
   for (final (name, size) in [
     ('iPhone SE', const Size(375, 667)),
     ('Android kecil', const Size(360, 740)),

@@ -128,7 +128,6 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Card Catatan Personal
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(

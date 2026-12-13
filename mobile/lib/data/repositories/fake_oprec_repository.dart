@@ -1,15 +1,11 @@
-// lib/repositories/fake_oprec_repository.dart
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 
-/// Repository data palsu (sebelum backend siap). Aturan dan pesan error
-/// disamakan dengan API, jadi layar tidak berubah saat repository diganti.
 class FakeOprecRepository implements OprecRepository {
   final bool simulateNetworkError;
 
-  /// Lama simulasi loading; test memakai Duration.zero.
   final Duration latency;
 
   FakeOprecRepository({
@@ -21,14 +17,13 @@ class FakeOprecRepository implements OprecRepository {
   final Map<String, OprecPost> _posts;
   final List<Registration> _store = [];
 
-  // Pesan sama dengan kolom "Pesan" di tabel kode error API contract.
   static const _notFound = 'Data tidak ditemukan.';
   static const _closed = 'Pendaftaran sudah ditutup.';
   static const _locked = 'Pendaftaran tidak bisa diubah karena sudah diproses.';
   static const _invalid = 'Data pendaftaran belum valid.';
 
   Future<void> _simulateRequest() async {
-    await Future.delayed(latency); // simulasi loading
+    await Future.delayed(latency);
     if (simulateNetworkError) {
       throw const RegistrationException(
         'Tidak dapat terhubung ke server. Periksa koneksi internetmu.',
@@ -44,7 +39,6 @@ class FakeOprecRepository implements OprecRepository {
 
   bool _isClosed(String postId) => _posts[postId]?.isClosed ?? false;
 
-  /// can_modify dan ringkasan post dihitung saat dibaca, seperti di server.
   Registration _view(Registration r) => r.copyWith(
         canModify:
             r.status == RegistrationStatus.menunggu && !_isClosed(r.postId),
@@ -63,7 +57,6 @@ class FakeOprecRepository implements OprecRepository {
     );
   }
 
-  /// Pastikan pendaftaran masih boleh diedit / dibatalkan.
   void _ensureModifiable(Registration r) {
     if (r.status != RegistrationStatus.menunggu) {
       throw const RegistrationException(_locked);
@@ -71,7 +64,6 @@ class FakeOprecRepository implements OprecRepository {
     if (_isClosed(r.postId)) throw const RegistrationException(_closed);
   }
 
-  /// Simpan metadata berkas per slot; slot yang tidak dikenal ditolak (422).
   Future<List<RegistrationFile>> _toRegistrationFiles(
     OprecPost post,
     Map<String, XFile> files,
@@ -136,7 +128,6 @@ class FakeOprecRepository implements OprecRepository {
     if (post.requiredFiles.any((f) => f.isRequired && !files.containsKey(f.id))) {
       throw const RegistrationException(_invalid);
     }
-    // Satu pendaftaran aktif per oprec; yang dibatalkan tidak dihitung.
     if (_store.any((r) =>
         r.postId == post.id && r.status != RegistrationStatus.dibatalkan)) {
       throw const RegistrationException(
@@ -202,7 +193,6 @@ class FakeOprecRepository implements OprecRepository {
     final current = _store[index];
     _ensureModifiable(current);
 
-    // Berkas baru menggantikan berkas lama di slot yang sama.
     List<RegistrationFile>? mergedFiles;
     if (files != null) {
       final post = _posts[current.postId]!;
@@ -250,8 +240,6 @@ class FakeOprecRepository implements OprecRepository {
     );
   }
 
-  /// Pengganti PATCH /admin/registrations/{id}/status selama belum ada
-  /// backend. Bukan bagian [OprecRepository]: mahasiswa tidak bisa memakainya.
   void simulateAdminStatusChange(
     String id,
     RegistrationStatus status, {

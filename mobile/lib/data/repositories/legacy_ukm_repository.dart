@@ -1,6 +1,5 @@
 import 'package:ukm_hub/domain/models/legacy_ukm.dart';
 
-/// Sumber data sementara (dummy) untuk daftar UKM.
 class UkmRepository {
   static const List<Ukm> _items = [
     Ukm(
@@ -23,10 +22,8 @@ class UkmRepository {
     ),
   ];
 
-  /// Mengambil daftar UKM.
-  /// simulateError: true -> sengaja dibuat gagal untuk menguji error state.
   Future<List<Ukm>> fetchUkms({bool simulateError = false}) async {
-    await Future.delayed(const Duration(seconds: 2)); // simulasi waktu tunggu server
+    await Future.delayed(const Duration(seconds: 2));
     if (simulateError) {
       throw Exception('Gagal memuat data. Periksa koneksi internet.');
     }

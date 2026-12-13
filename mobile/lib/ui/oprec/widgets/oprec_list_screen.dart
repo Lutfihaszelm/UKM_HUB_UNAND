@@ -14,13 +14,6 @@ import 'package:ukm_hub/ui/oprec/view_models/oprec_list_view_model.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_offline_banner.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Tab ke-3 Home: daftar Open Recruitment (Modul 3). View dari
-/// [OprecListViewModel]; layar ini hanya menampilkan state dan meneruskan aksi.
-///
-/// Bawaan menampilkan oprec yang sedang dibuka. Tombol filter memilih
-/// "Sedang dibuka" atau "Sudah ditutup" (query `status` di GET /oprec);
-/// pencarian menyaring hasil di sisi klien. DAFTAR membuka detail oprec,
-/// dan tombol "Pendaftaran Saya" di header membuka daftar pendaftaran user.
 class OprecListScreen extends ConsumerStatefulWidget {
   const OprecListScreen({super.key, this.onProfileTap});
 
@@ -31,7 +24,6 @@ class OprecListScreen extends ConsumerStatefulWidget {
 }
 
 class _OprecListScreenState extends ConsumerState<OprecListScreen> {
-  // Teks di kolom cari adalah urusan tampilan; kata kuncinya disimpan ViewModel.
   final _searchController = TextEditingController();
 
   @override
@@ -70,7 +62,6 @@ class _OprecListScreenState extends ConsumerState<OprecListScreen> {
       return;
     }
     Navigator.pushNamed(context, AppRoutes.profile, arguments: true).then((_) {
-      // Nama di kapsul bisa berubah setelah profil diedit.
       if (mounted) setState(() {});
     });
   }
@@ -85,7 +76,6 @@ class _OprecListScreenState extends ConsumerState<OprecListScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       child: Stack(
         children: [
-          // Foto kampus di kanan atas, ditimpa lengkungan hijau seperti Home.
           Positioned(
             top: 0,
             left: 0,
@@ -198,9 +188,6 @@ class _OprecListScreenState extends ConsumerState<OprecListScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Header: judul, subjudul, dan kapsul nama + avatar
-// ─────────────────────────────────────────────────────────────────────────────
 class _Header extends StatelessWidget {
   final String name;
   final VoidCallback onProfileTap;
@@ -213,8 +200,6 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Kapsul nama paling lebar 40% layar; nama panjang dipotong "...",
-    // supaya judul dan tombol di kiri tetap muat di ponsel sempit.
     final maxCapsuleWidth = MediaQuery.sizeOf(context).width * 0.4;
 
     return Padding(
@@ -228,7 +213,6 @@ class _Header extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Mengecil bila sempit, bukan memotong "Recruitment".
                   const FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -264,7 +248,6 @@ class _Header extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // Pintu masuk Pendaftaran Saya (Modul 3).
                   Material(
                     color: AppColors.surfaceCard,
                     shape: const StadiumBorder(),
@@ -358,9 +341,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Kolom pencarian + tombol filter
-// ─────────────────────────────────────────────────────────────────────────────
 class _SearchBar extends StatelessWidget {
   final TextEditingController controller;
   final OprecListStatus filter;
@@ -472,7 +452,6 @@ class _SearchBar extends StatelessWidget {
   }
 }
 
-/// Pilihan filter: Sedang dibuka / Sudah ditutup.
 class _FilterSheet extends StatelessWidget {
   final OprecListStatus selected;
   const _FilterSheet({required this.selected});
@@ -520,7 +499,6 @@ class _FilterSheet extends StatelessWidget {
   }
 }
 
-/// Kotak putih untuk pesan kosong / error di bawah kolom pencarian.
 class _Panel extends StatelessWidget {
   final Widget child;
   const _Panel({required this.child});
@@ -539,9 +517,6 @@ class _Panel extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Kartu oprec: poster, nama UKM, deskripsi, tanggal tutup, tombol DAFTAR
-// ─────────────────────────────────────────────────────────────────────────────
 class OprecListCard extends StatelessWidget {
   final OprecPost post;
   final VoidCallback onTap;
@@ -562,8 +537,6 @@ class OprecListCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          // Tinggi kartu mengikuti teks (minimal 150); poster mengisi
-          // tinggi itu tanpa ikut menentukan.
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -648,7 +621,6 @@ class OprecListCard extends StatelessWidget {
   }
 }
 
-/// Poster kotak bersudut bulat; tanpa poster tampil logo UKM.
 class _Poster extends StatelessWidget {
   final OprecPost post;
   const _Poster({required this.post});
@@ -660,8 +632,6 @@ class _Poster extends StatelessWidget {
       child: Center(child: UkmLogo(assetPath: post.logoUKM, size: 56)),
     );
 
-    // Positioned.fill: Stack tidak memakai ukuran asli gambar sebagai tinggi
-    // intrinsik, jadi poster tinggi tidak memanjangkan kartu.
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: SizedBox(
@@ -680,7 +650,6 @@ class _Poster extends StatelessWidget {
   }
 }
 
-/// Lengkungan hijau di kiri atas, menutupi sebagian foto kampus.
 class _HeaderCurvePainter extends CustomPainter {
   final Color color;
   const _HeaderCurvePainter({required this.color});

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 
-/// Small checkbox used for "Ingat saya".
 class CircularCheckbox extends StatelessWidget {
   const CircularCheckbox({super.key, required this.value, required this.onChanged});
 

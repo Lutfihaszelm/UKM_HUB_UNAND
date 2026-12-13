@@ -1,5 +1,3 @@
-/// Spacing & radius tokens used across the app. Keep all numeric
-/// gaps/paddings referencing these constants instead of hardcoding.
 class AppSpacing {
   AppSpacing._();
 

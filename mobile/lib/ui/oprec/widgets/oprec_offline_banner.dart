@@ -5,13 +5,9 @@ import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Pemberitahuan bahwa layar sedang menampilkan data tersimpan (cache
-/// SQLite) karena HP tidak bisa terhubung ke server. Tidak tampil apa pun
-/// saat data berasal dari server.
 class OprecOfflineBanner extends ConsumerWidget {
   const OprecOfflineBanner({super.key, this.margin = EdgeInsets.zero});
 
-  /// Hanya dipakai saat banner tampil, supaya tidak ada celah kosong.
   final EdgeInsetsGeometry margin;
 
   @override

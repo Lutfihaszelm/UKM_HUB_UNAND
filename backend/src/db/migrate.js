@@ -43,7 +43,6 @@ async function runMigration() {
   });
 
   await client.connect();
-  // Migrasi tambahan setelah schema.sql (lihat incremental.js).
   const extraSql = incrementalSql();
   try {
     if (isReset) {

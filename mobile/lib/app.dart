@@ -36,14 +36,13 @@ class _UkmHubAppState extends ConsumerState<UkmHubApp> {
 
     AuthController.onSessionStarted = () async {
       await polling.start();
-      unawaited(PushService.instance.start()); // tidak menahan proses login
+      unawaited(PushService.instance.start());
     };
     AuthController.onSessionEnded = () async {
       await PushService.instance.stop();
       await polling.stop();
     };
 
-    // Token ditolak server (mis. JWT lewat 7 hari): keluar dan kembali ke Login.
     ApiClient.onSessionExpired = (message) async {
       if (!mounted) return;
       await ref.read(authControllerProvider.notifier).logout();

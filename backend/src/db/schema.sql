@@ -1,7 +1,3 @@
--- =============================================================================
--- DDL PostgreSQL Resmi: UKM Hub Unand (5 ENUM + 16 Tabel)
--- Acuan: docs/api-contract.md (Pembaruan 6 Nov 2026)
--- =============================================================================
 
 CREATE TYPE post_category AS ENUM ('event','lomba','prestasi','oprec','pengumuman');
 CREATE TYPE attachment_type AS ENUM ('image','video','document');
@@ -10,7 +6,6 @@ CREATE TYPE registration_status AS ENUM
 CREATE TYPE file_accept AS ENUM ('image','pdf','any');
 CREATE TYPE notification_type AS ENUM ('new_post','comment_reply','registration_status');
 
--- 1. Autentikasi
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   nim           char(10) NOT NULL UNIQUE CHECK (nim ~ '^[0-9]{10}$'),
@@ -25,7 +20,6 @@ CREATE TABLE users (
 );
 CREATE UNIQUE INDEX uq_users_email ON users (lower(email));
 
--- 2–6. Modul 1: Direktori dan Feed UKM
 CREATE TABLE ukm (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name        varchar(100) NOT NULL UNIQUE,
@@ -84,7 +78,6 @@ CREATE TABLE post_attachments (
 );
 CREATE INDEX ix_attachments_post ON post_attachments (post_id);
 
--- 7–10. Modul 2: Interaksi Sosial
 CREATE TABLE post_likes (
   user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   post_id    uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -125,7 +118,6 @@ CREATE TABLE comment_reports (
   UNIQUE (comment_id, reporter_id)
 );
 
--- 11–15. Modul 3: Open Recruitment
 CREATE TABLE oprec_details (
   post_id      uuid PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
   open_at      timestamptz NOT NULL,
@@ -189,7 +181,6 @@ CREATE TABLE oprec_status_history (
 );
 CREATE INDEX ix_history_registration ON oprec_status_history (registration_id, changed_at);
 
--- 16. Bersama: Notifikasi
 CREATE TABLE notifications (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

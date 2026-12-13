@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 
-/// Contoh objek Registration dari docs/modul3.md (endpoint 5, lengkap),
-/// ditambah usulan `whatsapp` dan `files` (slot berkas dinamis per oprec).
 Map<String, dynamic> _registrationJson() => {
       'id': '7c9e6679-7425-40de-944b-e07fc1f90ae7',
       'post_id': 'b1f0c2a4-6d7e-4a3b-9c55-2f1e8d0a7b11',

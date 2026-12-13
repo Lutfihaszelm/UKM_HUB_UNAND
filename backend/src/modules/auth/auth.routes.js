@@ -25,10 +25,6 @@ const PHONE_REGEX = /^\+?[0-9]{9,15}$/;
 
 const AVATAR_PUBLIC_PREFIX = '/uploads/public/avatars/';
 
-/**
- * Menyusun Objek User lengkap beserta daftar managed_ukm sesuai kontrak API.
- * `req` dipakai untuk menyusun URL lengkap `avatar_url`.
- */
 async function buildUserObject(req, userRow) {
   let managedRes;
   if (userRow.is_superadmin) {
@@ -64,10 +60,6 @@ function signAuthToken(userId) {
   });
 }
 
-/**
- * 1. POST /api/v1/auth/register
- * Buat akun mahasiswa baru (langsung aktif beserta token JWT).
- */
 router.post(
   '/auth/register',
   asyncHandler(async (req, res) => {
@@ -117,7 +109,6 @@ router.post(
       throw Errors.validation(fields);
     }
 
-    // Cek keunikan email & NIM sesuai kode error 409 kontrak
     const emailExists = await db.query(
       'SELECT 1 FROM users WHERE lower(email) = lower($1)',
       [email]
@@ -167,10 +158,6 @@ router.post(
   })
 );
 
-/**
- * 2. POST /api/v1/auth/login
- * Masuk menggunakan identifier (Email atau NIM 10 digit) dan password.
- */
 router.post(
   '/auth/login',
   asyncHandler(async (req, res) => {
@@ -216,10 +203,6 @@ router.post(
   })
 );
 
-/**
- * 3. GET /api/v1/me
- * Profil pengguna yang sedang login.
- */
 router.get(
   '/me',
   requireAuth,
@@ -229,10 +212,6 @@ router.get(
   })
 );
 
-/**
- * 3c. PATCH /api/v1/me
- * Mengubah nama tampilan pengguna (`users.nama`).
- */
 router.patch(
   '/me',
   requireAuth,
@@ -256,10 +235,6 @@ router.patch(
   })
 );
 
-/**
- * Menghapus berkas foto profil lama dari disk. Hanya berkas di folder
- * avatars yang disentuh; path lain (mis. URL luar) diabaikan.
- */
 function removeAvatarFile(storedPath) {
   if (!storedPath || !storedPath.startsWith(AVATAR_PUBLIC_PREFIX)) return;
   const fileName = path.basename(storedPath);
@@ -268,10 +243,6 @@ function removeAvatarFile(storedPath) {
   ]);
 }
 
-/**
- * 3a. PUT /api/v1/me/avatar
- * Mengganti foto profil (multipart, field `avatar`, JPG/PNG/WebP, maks 2 MB).
- */
 router.put(
   '/me/avatar',
   requireAuth,
@@ -304,10 +275,6 @@ router.put(
   })
 );
 
-/**
- * 3b. DELETE /api/v1/me/avatar
- * Menghapus foto profil. Aman dipanggil berulang (tetap 200).
- */
 router.delete(
   '/me/avatar',
   requireAuth,

@@ -5,8 +5,6 @@ const { applyIncrementalMigrations } = require('./db/incremental');
 const { startPushSender } = require('./modules/notifications/push');
 
 async function start() {
-  // Kolom baru (mis. users.avatar_url) sudah dibaca kode; pastikan ada sebelum
-  // menerima request. Idempoten, jadi aman di setiap start dan setiap deploy.
   try {
     await applyIncrementalMigrations(db);
     console.log('[UKM Hub API] Migrasi tambahan sudah diterapkan.');

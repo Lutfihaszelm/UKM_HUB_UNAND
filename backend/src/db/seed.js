@@ -4,7 +4,6 @@ const bcrypt = require('bcrypt');
 const db = require('../config/db');
 const env = require('../config/env');
 
-// Helper UUID deterministik agar pengujian di Postman & Flutter selalu konsisten
 const uUser = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const uUkm = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const uPost = (n) => `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -13,10 +12,6 @@ const uSlot = (n) => `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const uComment = (n) => `50000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const uNotif = (n) => `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-/**
- * Menyalin gambar dari backend/seed-assets ke backend/uploads/public/images
- * serta membuat berkas PDF contoh untuk lampiran postingan.
- */
 function preparePublicAssets() {
   const flutterImagesDir = path.resolve(__dirname, '../../seed-assets');
   const publicImagesDir = path.join(env.uploadsPublicDir, 'images');
@@ -57,7 +52,6 @@ function preparePublicAssets() {
     }
   }
 
-  // Buat berkas PDF contoh minimal yang valid agar lampiran bisa diunduh
   const minimalPdf = Buffer.from(
     '%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer<< /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF\n',
     'utf8'
@@ -78,11 +72,9 @@ async function runSeed() {
   const passwordMahasiswaHash = await bcrypt.hash(process.env.SEED_PASSWORD || 'password123', 10);
   const passwordAdminHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'admin12345', 10);
 
-  // Waktu dinamis relatif terhadap saat seed dijalankan agar oprec selalu berstatus OPEN
   const now = new Date();
   const daysFromNow = (d) => new Date(now.getTime() + d * 86400000).toISOString();
 
-  // 20 UKM dari lib/features/jelajahi_ukm/data/ukm_dummy_data.dart
   const ukmList = [
     {
       id: uUkm(1),
@@ -248,7 +240,6 @@ async function runSeed() {
     },
   ];
 
-  // 13 Postingan (12 dari post_dummy_data.dart + 1 Oprec AIESEC dari kDummyOprecPosts)
   const postsList = [
     {
       id: uPost(1),
@@ -461,7 +452,6 @@ async function runSeed() {
   ];
 
   await db.withTransaction(async (client) => {
-    // Bersihkan isi tabel berurutan agar seed idempoten saat dijalankan ulang
     await client.query(`
       TRUNCATE TABLE
         notifications,
@@ -483,7 +473,6 @@ async function runSeed() {
       RESTART IDENTITY CASCADE;
     `);
 
-    // 1. Users (3 akun tim + 1 superadmin)
     const users = [
       [
         uUser(1),
@@ -531,7 +520,6 @@ async function runSeed() {
       );
     }
 
-    // 2. UKM (20 UKM)
     for (const ukm of ukmList) {
       await client.query(
         `INSERT INTO ukm (id, name, description, contact, logo_url, banner_url, is_verified)
@@ -547,20 +535,17 @@ async function runSeed() {
       );
     }
 
-    // 3. ukm_admins (Lutfi mengelola AIESEC & Neo Telemetri)
     await client.query(
       `INSERT INTO ukm_admins (user_id, ukm_id) VALUES ($1, $2), ($1, $3)`,
       [uUser(3), uUkm(5), uUkm(7)]
     );
 
-    // 4. follows (Aldo & Farrel mengikuti AIESEC & Neo Telemetri di awal)
     await client.query(
       `INSERT INTO follows (user_id, ukm_id)
        VALUES ($1, $3), ($1, $4), ($2, $3), ($2, $4)`,
       [uUser(1), uUser(2), uUkm(5), uUkm(7)]
     );
 
-    // 5. Posts
     for (const p of postsList) {
       await client.query(
         `INSERT INTO posts
@@ -583,7 +568,6 @@ async function runSeed() {
       );
     }
 
-    // 6. Post Attachments
     const attachments = [
       [
         uAtt(1),
@@ -618,8 +602,6 @@ async function runSeed() {
       );
     }
 
-    // 7. Oprec Details (Wajib ada untuk setiap post berkategori 'oprec')
-    // - Oprec 1 (OPEN): Join AIESEC 2026 (uPost(13))
     await client.query(
       `INSERT INTO oprec_details (post_id, open_at, close_at, poster_url, requirements, terms)
        VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -643,7 +625,6 @@ async function runSeed() {
       ]
     );
 
-    // - Oprec 2 (OPEN): Open Recruitment Neo Telemetri (uPost(2))
     await client.query(
       `INSERT INTO oprec_details (post_id, open_at, close_at, poster_url, requirements, terms)
        VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -660,7 +641,6 @@ async function runSeed() {
       ]
     );
 
-    // - Oprec 3 (CLOSED untuk uji filter status=closed): Andalas Sinematografi (uPost(9))
     await client.query(
       `INSERT INTO oprec_details (post_id, open_at, close_at, poster_url, requirements, terms)
        VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -674,17 +654,13 @@ async function runSeed() {
       ]
     );
 
-    // 8. Oprec Required Files (persis mengikuti kDummyOprecPosts di Flutter)
     const slots = [
-      // Slot AIESEC
       [uSlot(1), uPost(13), 'Pas Foto', 'image', true, 0],
       [uSlot(2), uPost(13), 'KTM', 'pdf', true, 1],
       [uSlot(3), uPost(13), 'CV', 'pdf', true, 2],
-      // Slot Neo Telemetri
       [uSlot(4), uPost(2), 'KTM', 'pdf', true, 0],
       [uSlot(5), uPost(2), 'CV atau Portofolio', 'any', true, 1],
       [uSlot(6), uPost(2), 'Dokumen Tambahan', 'pdf', false, 2],
-      // Slot Andalas Sinematografi (closed)
       [uSlot(7), uPost(9), 'KTM', 'pdf', true, 0],
     ];
     for (const slot of slots) {
@@ -695,7 +671,6 @@ async function runSeed() {
       );
     }
 
-    // 9. Post Likes & Comments contoh (termasuk balasan pengurus UKM -> is_organizer = true)
     await client.query(
       `INSERT INTO post_likes (user_id, post_id)
        VALUES ($1, $3), ($2, $3), ($2, $4)`,
@@ -720,14 +695,13 @@ async function runSeed() {
       [
         uComment(2),
         uPost(1),
-        uUser(3), // Lutfi adalah admin Neo Telemetri -> tampil sebagai is_organizer = true
+        uUser(3),
         uComment(1),
         'Tentu boleh banget! Terbuka untuk seluruh mahasiswa aktif Universitas Andalas.',
         daysFromNow(-0.4),
       ]
     );
 
-    // 10. Notifications contoh awal untuk Aldo (new_post dari UKM yang diikuti)
     await client.query(
       `INSERT INTO notifications (id, user_id, type, title, body, ref_id, post_id, is_read, created_at)
        VALUES

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-/// Jenis berkas yang diterima satu slot unggah.
 enum FileAccept {
   image(['jpg', 'jpeg', 'png'], 'JPG atau PNG'),
   pdf(['pdf'], 'PDF'),
@@ -10,7 +9,6 @@ enum FileAccept {
   final String label;
   const FileAccept(this.extensions, this.label);
 
-  /// Slot gambar boleh diisi langsung dari kamera.
   bool get allowsCamera => this != FileAccept.pdf;
 
   static FileAccept fromServer(String value) => FileAccept.values.firstWhere(
@@ -19,8 +17,6 @@ enum FileAccept {
       );
 }
 
-/// Satu berkas yang diminta oprec (mis. Pas Foto, KTM). Ditentukan admin
-/// per oprec; form menampilkan satu slot unggah untuk tiap item.
 class RequiredFile {
   final String id;
   final String label;
@@ -57,9 +53,9 @@ class OprecPost {
   final DateTime closeDate;
   final String? logoUKM;
   final String? posterAsset;
-  final List<String> requirements; // kartu Syarat Pendaftaran
-  final List<RequiredFile> requiredFiles; // kartu Berkas yang diunggah
-  final List<String> terms; // kartu Syarat dan Ketentuan Berlaku
+  final List<String> requirements;
+  final List<RequiredFile> requiredFiles;
+  final List<String> terms;
 
   const OprecPost({
     required this.id,
@@ -74,11 +70,6 @@ class OprecPost {
     this.terms = const [],
   });
 
-  /// Objek Oprec dari `GET /oprec` dan `GET /oprec/{post_id}`.
-  ///
-  /// `logo_url` dan `poster_url` dari server berupa URL; [logoUKM] dan
-  /// [posterAsset] menampung path aset (data dummy) maupun URL, dan keduanya
-  /// ditampilkan lewat `AppImage`.
   factory OprecPost.fromJson(Map<String, dynamic> json) {
     final ukm = json['ukm'] as Map<String, dynamic>;
     return OprecPost(
@@ -97,9 +88,6 @@ class OprecPost {
     );
   }
 
-  /// Satu baris tabel SQLite `oprec_posts` (cache offline). Tanggal disimpan
-  /// sebagai milidetik UTC supaya bisa dibandingkan di query; daftar
-  /// bersarang disimpan sebagai teks JSON karena SQLite tidak punya array.
   Map<String, Object?> toMap() => {
         'id': id,
         'ukm_name': ukmName,
@@ -114,7 +102,6 @@ class OprecPost {
         'terms': jsonEncode(terms),
       };
 
-  /// Kebalikan [toMap]: membangun ulang objek dari satu baris SQLite.
   factory OprecPost.fromMap(Map<String, Object?> map) => OprecPost(
         id: map['id']! as String,
         ukmName: map['ukm_name']! as String,

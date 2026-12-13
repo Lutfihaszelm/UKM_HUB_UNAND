@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:ukm_hub/config/api_config.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 
-/// Representasi error standar dari backend `/api/v1` sesuai `docs/api-contract.md`.
 class ApiException implements Exception {
   const ApiException({
     required this.code,
@@ -24,11 +23,6 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Klien HTTP terpusat berbasis Dio untuk seluruh komunikasi ke `/api/v1`.
-///
-/// Menambahkan header `Authorization: Bearer <token>` secara otomatis bila sesi
-/// login tersedia dan memetakan error JSON backend ke [ApiException] berbahasa
-/// Indonesia.
 class ApiClient {
   ApiClient({
     Dio? dio,
@@ -63,9 +57,6 @@ class ApiClient {
   final Dio _dio;
   final String? Function() _tokenReader;
 
-  /// Dipanggil saat server menolak token sesi yang sedang aktif (401
-  /// `UNAUTHENTICATED`), misalnya JWT sudah lewat 7 hari. Didaftarkan di
-  /// `app.dart`: logout lalu kembali ke layar Login.
   static Future<void> Function(String message)? onSessionExpired;
   static bool _handlingExpiredSession = false;
 
@@ -148,8 +139,6 @@ class ApiClient {
     }
   }
 
-  /// Request berisi berkas mendapat batas waktu lebih longgar
-  /// ([ApiConfig.uploadTimeout]); request biasa tetap 15 detik.
   static Options? _optionsFor(Object? data) => data is FormData
       ? Options(
           sendTimeout: ApiConfig.uploadTimeout,
@@ -197,7 +186,6 @@ class ApiClient {
         error.type == DioExceptionType.sendTimeout ||
         error.type == DioExceptionType.receiveTimeout ||
         error.type == DioExceptionType.connectionError) {
-      // Pesan ke user dibuat umum; jenis aslinya tetap terlihat di terminal.
       debugPrint(
         '[ApiClient] ${error.type.name} pada '
         '${error.requestOptions.method} ${error.requestOptions.path}: '
@@ -223,9 +211,6 @@ class ApiClient {
     );
   }
 
-  /// Salah kata sandi saat login (`INVALID_CREDENTIALS`) tidak memicu ini.
-  /// Request lama yang membawa token sebelum logout juga diabaikan, dan
-  /// beberapa request yang gagal bersamaan hanya memicu satu kali logout.
   void _reportExpiredSession(RequestOptions request, ApiException error) {
     if (error.statusCode != 401 || error.code != 'UNAUTHENTICATED') return;
 

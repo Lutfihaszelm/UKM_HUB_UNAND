@@ -15,9 +15,6 @@ import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/registration_status_chip.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Detail satu pendaftaran: status, garis waktu riwayat, data yang dikirim,
-/// berkas, serta tombol Ubah dan Batalkan (hanya saat [Registration.canModify]).
-/// View dari [RegistrationDetailViewModel].
 class RegistrationDetailScreen extends ConsumerStatefulWidget {
   final String registrationId;
 
@@ -30,7 +27,6 @@ class RegistrationDetailScreen extends ConsumerStatefulWidget {
 
 class _RegistrationDetailScreenState
     extends ConsumerState<RegistrationDetailScreen> {
-  /// Sedang membatalkan / menyiapkan form edit; tombol aksi dimatikan.
   bool _busy = false;
 
   RegistrationDetailViewModel get _viewModel =>
@@ -80,7 +76,6 @@ class _RegistrationDetailScreenState
       _showMessage('Pendaftaran dibatalkan.');
     } catch (error) {
       _showMessage(oprecErrorMessage(error), isError: true);
-      // Status mungkin sudah diubah admin; tampilkan yang terbaru.
       await _viewModel.refresh();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -100,7 +95,7 @@ class _RegistrationDetailScreenState
     }
     if (!mounted) return;
 
-    final theme = Theme.of(context); // bawa tema oprec ke halaman form
+    final theme = Theme.of(context);
     final updated = await Navigator.push<Registration>(
       context,
       MaterialPageRoute(
@@ -178,11 +173,7 @@ class _RegistrationDetailScreenState
   }
 }
 
-// =====================================================================
-// Widget penyusun halaman
-// =====================================================================
 
-/// Kalimat penjelas untuk tiap status.
 String _statusMessage(RegistrationStatus status) => switch (status) {
   RegistrationStatus.menunggu =>
     'Pendaftaranmu sudah terkirim dan menunggu diperiksa pengurus UKM.',
@@ -197,7 +188,6 @@ String _statusMessage(RegistrationStatus status) => switch (status) {
         'oprec masih dibuka.',
 };
 
-/// Kenapa tombol Ubah/Batalkan ada atau tidak ada.
 String? _modifyMessage(Registration r) {
   final close = r.post?.closeAt;
   if (r.canModify) {
@@ -326,7 +316,6 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Kartu putih berjudul.
 class _Section extends StatelessWidget {
   final String title;
   final Widget child;
@@ -354,7 +343,6 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Garis waktu riwayat status, terbaru di atas.
 class _Timeline extends StatelessWidget {
   final List<StatusChange> history;
   const _Timeline({required this.history});
@@ -483,7 +471,6 @@ class _TimelineItem extends StatelessWidget {
   }
 }
 
-/// Data yang dikirim di form.
 class _DataList extends StatelessWidget {
   final Registration registration;
   const _DataList({required this.registration});
@@ -585,7 +572,6 @@ class _FileTile extends StatelessWidget {
   }
 }
 
-/// Tombol Batalkan + Ubah Data di bawah layar.
 class _ActionBar extends StatelessWidget {
   final bool busy;
   final VoidCallback onCancel;

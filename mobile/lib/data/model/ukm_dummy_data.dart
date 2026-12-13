@@ -2,12 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/domain/models/ukm.dart';
 
-/// Dummy dataset 20 UKM Universitas Andalas untuk Modul 1.
-///
-/// Nama, urutan, dan deskripsi dipertahankan dari data awal agar test lama
-/// tetap relevan. Field tambahan (id, kategori, kontak, jumlah pengikut,
-/// logo, sejarah) mengikuti kebutuhan UI baru dan siap dipetakan ke
-/// `docs/api-contract.md` saat backend tersedia.
 const List<Ukm> _rawDummyUkmList = [
   Ukm(
     id: 'ukm-01',
@@ -319,12 +313,8 @@ const List<Ukm> _rawDummyUkmList = [
   ),
 ];
 
-/// Urutan tampilan awal mengikuti desain Figma: AIESEC, Neo Telemetri,
-/// MAPALA, lalu BEM KM UNAND di bagian atas.
 const List<String> _featuredUkmIds = ['ukm-05', 'ukm-07', 'ukm-06', 'ukm-21'];
 
-/// Daftar final yang dipakai aplikasi. Sejarah dibangun otomatis agar semua
-/// profil punya section "Sejarah" tanpa mengulang teks panjang di setiap data.
 final List<Ukm> kDummyUkmList = List<Ukm>.unmodifiable(
   [
     for (final id in _featuredUkmIds)
@@ -333,8 +323,6 @@ final List<Ukm> kDummyUkmList = List<Ukm>.unmodifiable(
   ].map((ukm) => ukm.copyWith(history: _buildHistory(ukm))),
 );
 
-/// ID yang dianggap sudah diikuti saat aplikasi pertama kali dibuka.
-/// Setelah pengguna mengubah follow, nilai di SharedPreferences yang dipakai.
 const Set<String> kInitialFollowedUkmIds = {'ukm-05', 'ukm-07'};
 
 String _buildHistory(Ukm ukm) {

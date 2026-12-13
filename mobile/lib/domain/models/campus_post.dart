@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Model untuk postingan kabar / aktivitas kampus di beranda
 class CampusPost {
   final String id;
   final String authorName;
@@ -49,7 +48,6 @@ class CampusPost {
   });
 }
 
-/// Daftar dummy postingan kampus terkini
 final List<CampusPost> dummyCampusPosts = [
   const CampusPost(
     id: 'post-pkm-2026',

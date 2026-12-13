@@ -2,11 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ukm_hub/config/api_config.dart';
 
-/// Menampilkan gambar dari URL jaringan atau aset lokal.
-///
-/// Saat backend aktif, `logo_url`/`banner_url` berisi URL penuh atau path
-/// `/uploads/...` yang dinormalkan oleh [ApiConfig.resolveMediaUrl]. Untuk data
-/// dummy, path aset Flutter juga didukung agar UI bisa dipakai langsung.
 class AppImage extends StatelessWidget {
   const AppImage({
     super.key,

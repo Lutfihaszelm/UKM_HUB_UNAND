@@ -13,18 +13,6 @@ import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 
-/// Layanan polling notifikasi periodik (30 detik) pengganti FCM/Firebase.
-///
-/// Mengikuti aturan wajib `Aturan Project Mobile 2026` & `docs/api-contract.md`:
-/// - Tanpa Firebase / FCM.
-/// - Memakai Android Foreground Service (`dataSync`) + `Timer.periodic` 30 detik.
-/// - Polling pertama sesudah login hanya menyimpan `meta.server_time` dari
-///   `GET /notifications?limit=50` dan menandai id-nya sebagai sudah tampil, agar
-///   notifikasi lama (termasuk yang masuk jendela tumpang tindih 1 menit) tidak
-///   memicu popup.
-/// - Polling berikutnya mengirim `?since=<server_time - 1 menit>` dan menampilkan
-///   notifikasi baru lewat `flutter_local_notifications`. Notifikasi yang sudah
-///   pernah tampil (id disimpan di shared_preferences) tidak ditampilkan lagi.
 class NotificationPollingService {
   NotificationPollingService._();
 
@@ -35,8 +23,6 @@ class NotificationPollingService {
   static const String _kServiceChannelId = 'ukm_hub_sync_service';
   static const String _kAlertChannelId = 'ukm_hub_alerts';
 
-  /// Batas id yang diingat. Jendela tumpang tindih polling hanya 1 menit,
-  /// jadi cukup mengingat id terbaru saja.
   static const int _kMaxRememberedIds = 200;
 
   final FlutterLocalNotificationsPlugin _plugin =
@@ -55,7 +41,6 @@ class NotificationPollingService {
   bool get _isAndroidPlatform =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// Inisialisasi plugin notifikasi lokal & minta izin Android 13+.
   Future<void> ensureInitialized() async {
     if (_initialized) return;
     _initialized = true;
@@ -77,11 +62,9 @@ class NotificationPollingService {
           >();
       await androidPlugin?.requestNotificationsPermission();
     } catch (_) {
-      // Diabaikan pada lingkungan headless / emulator tanpa layanan penuh.
     }
   }
 
-  /// Memulai foreground service Android dan timer polling 30 detik.
   Future<void> start({
     NotificationRepository? repository,
     Duration interval = ApiConfig.notificationPollInterval,
@@ -95,8 +78,6 @@ class NotificationPollingService {
     _timer?.cancel();
     final activeRepo = repository ?? RemoteNotificationRepository(ApiClient());
 
-    // Jalankan satu kali segera untuk inisialisasi anchor `server_time`
-    // atau mengambil notifikasi terbaru.
     await pollOnce(repository: activeRepo);
 
     _timer = Timer.periodic(interval, (_) {
@@ -104,7 +85,6 @@ class NotificationPollingService {
     });
   }
 
-  /// Menghentikan timer polling dan foreground service Android (saat logout).
   Future<void> stop() async {
     _timer?.cancel();
     _timer = null;
@@ -118,14 +98,9 @@ class NotificationPollingService {
           >();
       await androidPlugin?.stopForegroundService();
     } catch (_) {
-      // Aman diabaikan bila service belum berjalan.
     }
   }
 
-  /// Mengeksekusi satu siklus polling ke `GET /api/v1/notifications`.
-  ///
-  /// Dapat dipanggil langsung pada unit test dengan menyuntikkan [repository]
-  /// dan callback [localPresenter].
   Future<int> pollOnce({
     required NotificationRepository repository,
     Future<void> Function(NotificationItem item)? localPresenter,
@@ -134,14 +109,12 @@ class NotificationPollingService {
     _isPolling = true;
 
     try {
-      // Pulihkan id yang sudah tampil sebelum aplikasi terakhir ditutup.
       if (_shownIds.isEmpty) {
         _shownIds.addAll(StorageService.instance.shownNotificationIds);
       }
 
       final savedSince = StorageService.instance.lastNotificationServerTime;
 
-      // Polling pertama setelah login: rekam anchor `server_time` saja.
       if (savedSince == null || savedSince.isEmpty) {
         final initialPage = await repository.fetchNotifications(limit: 50);
         await StorageService.instance.setLastNotificationServerTime(
@@ -154,9 +127,6 @@ class NotificationPollingService {
         return 0;
       }
 
-      // `since` dimundurkan (lihat ApiConfig.notificationSinceOverlap) agar
-      // notifikasi yang commit terlambat tidak terlewat; duplikatnya disaring
-      // lewat _shownIds di bawah.
       final sinceUtc = DateTime.tryParse(savedSince)?.toUtc();
       final page = await repository.fetchNotifications(
         since: sinceUtc?.subtract(ApiConfig.notificationSinceOverlap),
@@ -168,7 +138,6 @@ class NotificationPollingService {
       );
 
       var displayedCount = 0;
-      // Urutkan dari yang paling awal ke paling baru saat menampilkan popup.
       final chronological = List<NotificationItem>.from(page.items)
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
@@ -192,15 +161,12 @@ class NotificationPollingService {
 
       return displayedCount;
     } catch (_) {
-      // Kegagalan jaringan sementara tidak menghentikan timer berikutnya.
       return 0;
     } finally {
       _isPolling = false;
     }
   }
 
-  /// Simpan id terbaru ke shared_preferences (Set Dart menjaga urutan sisip,
-  /// jadi yang dibuang adalah id paling lama).
   Future<void> _persistShownIds() async {
     if (_shownIds.length > _kMaxRememberedIds) {
       final keep = _shownIds.skip(_shownIds.length - _kMaxRememberedIds).toList();
@@ -237,7 +203,6 @@ class NotificationPollingService {
         },
       );
     } catch (_) {
-      // Bila perangkat menolak foreground service, Timer.periodic tetap jalan saat app aktif.
     }
   }
 
@@ -269,7 +234,6 @@ class NotificationPollingService {
         payload: payload,
       );
     } catch (_) {
-      // Diabaikan jika izin notifikasi ditolak pengguna.
     }
   }
 
@@ -283,7 +247,6 @@ class NotificationPollingService {
     await openNotification(data);
   }
 
-  /// Buka layar tujuan notifikasi (dipakai juga oleh PushService).
   Future<void> openNotification(Map<String, dynamic> decoded) async {
     final nav = navigatorKey?.currentState;
     if (nav == null) return;
@@ -315,7 +278,6 @@ class NotificationPollingService {
         return;
       }
     } catch (_) {
-      // Fallback ke daftar notifikasi bila gagal memuat detail postingan.
     }
 
     nav.pushNamed(AppRoutes.notifications);

@@ -6,8 +6,6 @@ import 'package:ukm_hub/data/repositories/notification_repository.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/services/notification_polling_service.dart';
 
-/// Notifikasi push lewat FCM. Tampilan lokal dan navigasi memakai
-/// [NotificationPollingService] agar tidak dobel selama polling masih ada.
 class PushService {
   PushService._();
 
@@ -22,7 +20,6 @@ class PushService {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission();
       await _cancel();
-      // Dengarkan dulu, baru register(), supaya FID tidak terlewat.
       _subscriptions.addAll([
         messaging.onRegistered.listen(_sendFid),
         FirebaseMessaging.onMessage.listen(
@@ -34,11 +31,9 @@ class PushService {
       ]);
       await messaging.register();
     } catch (_) {
-      // Tanpa Google Play services atau jaringan: polling tetap jalan.
     }
   }
 
-  /// Aplikasi dibuka dari keadaan tertutup lewat ketukan notifikasi.
   Future<void> openInitialMessage() async {
     try {
       final message = await FirebaseMessaging.instance.getInitialMessage();
@@ -46,7 +41,6 @@ class PushService {
     } catch (_) {}
   }
 
-  /// Dipanggil sebelum token login dihapus.
   Future<void> stop() async {
     await _cancel();
     final fid = _fid;
@@ -57,7 +51,6 @@ class PushService {
       }
     } catch (_) {}
     try {
-      // Bila DELETE gagal, server menghapus FID setelah FCM menolaknya.
       await FirebaseMessaging.instance.unregister();
     } catch (_) {}
   }
@@ -70,7 +63,6 @@ class PushService {
         data: {'fid': fid, 'platform': 'android'},
       );
     } catch (_) {
-      // Dicoba lagi saat aplikasi dibuka berikutnya.
     }
   }
 

@@ -1,11 +1,6 @@
 import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/data/model/post_dummy_data.dart';
 
-/// Notifikasi `new_post` dummy yang diturunkan dari daftar postingan.
-///
-/// Di backend, notifikasi ini dibuat untuk setiap follower UKM saat admin
-/// membuat postingan (A5). Untuk sekarang provider menyaring notifikasi
-/// berdasarkan UKM yang diikuti di perangkat.
 final List<NotificationItem> kDummyNotificationList =
     List<NotificationItem>.unmodifiable(
       kDummyPostList.map(

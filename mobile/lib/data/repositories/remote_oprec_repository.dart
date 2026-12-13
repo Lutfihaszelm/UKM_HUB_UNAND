@@ -6,7 +6,6 @@ import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 
-/// Endpoint 19 sampai 25 di `docs/api-contract.md`.
 class RemoteOprecRepository implements OprecRepository {
   const RemoteOprecRepository(this._client);
 
@@ -121,7 +120,6 @@ class RemoteOprecRepository implements OprecRepository {
   Registration _registration(Map<String, dynamic> body) =>
       Registration.fromJson(body['data'] as Map<String, dynamic>);
 
-  /// Layar Modul 3 hanya mengenal [RegistrationException].
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();

@@ -12,11 +12,6 @@ import 'package:ukm_hub/ui/jelajahi_ukm/widgets/follow_button.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/post_card.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_logo_view.dart';
 
-/// FR-02: Detail profil UKM.
-///
-/// Struktur mengikuti desain referensi: hero gelap dengan tombol kembali,
-/// lembar putih melengkung dengan logo di tengah, nama UKM, tombol Follow
-/// hitam, baris kontak, tab Deskripsi/Postingan berbentuk pill, lalu isi tab.
 class UkmDetailScreen extends ConsumerStatefulWidget {
   const UkmDetailScreen({super.key, required this.ukm});
 
@@ -124,7 +119,6 @@ class _UkmDetailScreenState extends ConsumerState<UkmDetailScreen> {
                 ),
               ],
             ),
-            // Tombol kembali tetap di atas saat konten digulir.
             Positioned(
               top: 0,
               left: 16,
@@ -148,8 +142,6 @@ class _UkmDetailScreenState extends ConsumerState<UkmDetailScreen> {
   }
 }
 
-/// Hero atas: foto UKM yang diburamkan, digelapkan agar judul tetap terbaca,
-/// dengan tombol kembali melayang di atasnya.
 class _HeroBackdrop extends StatelessWidget {
   const _HeroBackdrop({required this.ukm});
 
@@ -387,7 +379,6 @@ class _ContactList extends StatelessWidget {
         ),
     ];
 
-    // Fallback untuk data API yang hanya punya satu field `contact`.
     if (rows.isEmpty && ukm.contact != null && ukm.contact!.trim().isNotEmpty) {
       rows = [
         _ContactData(

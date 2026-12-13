@@ -5,13 +5,10 @@ import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/user.dart';
 
-/// Klien HTTP tunggal untuk seluruh repository remote.
 final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient();
 });
 
-/// Menyimpan token JWT aktif secara reaktif agar seluruh provider Modul 1
-/// otomatis beralih antara data sesi autentikasi nyata dan fallback pengujian.
 final authTokenProvider = NotifierProvider<AuthTokenNotifier, String?>(
   AuthTokenNotifier.new,
 );
@@ -30,7 +27,6 @@ class AuthTokenNotifier extends Notifier<String?> {
   }
 }
 
-/// Profil mahasiswa yang sedang login (`/me` atau hasil login/register).
 final currentUserProvider = NotifierProvider<CurrentUserNotifier, User?>(
   CurrentUserNotifier.new,
 );

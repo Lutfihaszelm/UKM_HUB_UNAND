@@ -2,10 +2,6 @@ const db = require('../../config/db');
 
 const UNREGISTERED = 'messaging/registration-token-not-registered';
 
-/**
- * Kirim notifikasi yang belum di-push. Baris yang gagal dicoba lagi pada siklus
- * berikutnya, paling lama sehari sejak waktu tayangnya.
- */
 async function pushPending(messaging) {
   const { rows } = await db.query(
     `SELECT id, user_id, type, title, body, ref_id, post_id
@@ -55,9 +51,7 @@ async function pushPending(messaging) {
   }
 }
 
-/** Jalankan pengirim berkala. Tanpa FIREBASE_SERVICE_ACCOUNT, push dimatikan. */
 function startPushSender(intervalMs = 5000) {
-  // Isi berkas JSON (hosting) atau path ke berkasnya (lokal).
   const key = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
   if (!key) {
     console.log('[FCM] FIREBASE_SERVICE_ACCOUNT kosong: push notifikasi dimatikan.');

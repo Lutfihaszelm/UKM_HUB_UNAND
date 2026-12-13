@@ -9,10 +9,6 @@ import 'package:ukm_hub/ui/jelajahi_ukm/view_models/notification_provider.dart';
 import 'package:ukm_hub/domain/models/ukm.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_card.dart';
 
-/// FR-01: Jelajahi & cari UKM.
-///
-/// Tampilan mengikuti desain Figma terbaru: hero hijau dengan palm, pill
-/// profil, kartu UKM ringkas, dan search bar di bagian bawah.
 class JelajahiUkmScreen extends ConsumerStatefulWidget {
   const JelajahiUkmScreen({super.key, this.onProfileTap});
 
@@ -40,8 +36,6 @@ class _JelajahiUkmScreenState extends ConsumerState<JelajahiUkmScreen> {
     final displayName = _displayName();
 
     return Theme(
-      // Semua teks di layar ini (termasuk bottom sheet) memakai Plus Jakarta
-      // Sans agar konsisten dengan desain Figma.
       data: _jakartaTheme(context),
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F7F2),
@@ -100,7 +94,6 @@ class _JelajahiUkmScreenState extends ConsumerState<JelajahiUkmScreen> {
     );
   }
 
-  /// Tema turunan yang seluruh textTheme-nya memakai Plus Jakarta Sans.
   static ThemeData _jakartaTheme(BuildContext context) {
     final base = Theme.of(context);
     return base.copyWith(
@@ -168,7 +161,6 @@ class _JelajahiUkmScreenState extends ConsumerState<JelajahiUkmScreen> {
         return name[0].toUpperCase() + name.substring(1);
       }
     } catch (_) {
-      // StorageService belum diinisialisasi (mis. widget test).
     }
     return 'You';
   }
@@ -663,8 +655,6 @@ class _UnreadBadge extends StatelessWidget {
   }
 }
 
-/// Scrollable pembungkus state kosong/error agar RefreshIndicator tetap bisa
-/// menarik dan kontennya mengisi area yang tersedia.
 class _StateScrollView extends StatelessWidget {
   const _StateScrollView({required this.child});
 

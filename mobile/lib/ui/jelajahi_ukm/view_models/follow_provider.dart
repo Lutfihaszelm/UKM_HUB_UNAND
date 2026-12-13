@@ -5,12 +5,6 @@ import 'package:ukm_hub/data/repositories/ukm_repository.dart';
 import 'package:ukm_hub/data/services/follow_store.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/feed_provider.dart';
 
-/// Menyimpan UKM yang diikuti pengguna.
-///
-/// Saat terhubung ke REST API ([RemoteUkmRepository]), daftar awal disinkronkan
-/// dari `GET /ukm?followed=true` lalu disimpan ke [FollowStore] sebagai cache
-/// lokal. Method [toggleFollow] memakai pendekatan optimistic UI dan memanggil
-/// `PUT/DELETE /ukm/{id}/follow`.
 final followedUkmIdsProvider =
     AsyncNotifierProvider<FollowedUkmIdsNotifier, Set<String>>(
       FollowedUkmIdsNotifier.new,
@@ -53,7 +47,6 @@ class FollowedUkmIdsNotifier extends AsyncNotifier<Set<String>> {
       updated.add(ukmId);
     }
 
-    // Optimistic: badge dan tombol langsung berubah.
     state = AsyncData(updated);
 
     try {
@@ -68,19 +61,16 @@ class FollowedUkmIdsNotifier extends AsyncNotifier<Set<String>> {
         ref.invalidate(feedPostsProvider);
       }
     } catch (_) {
-      // Kembalikan state bila repository gagal.
       state = AsyncData(current);
       rethrow;
     }
   }
 }
 
-/// Versi boolean untuk widget yang hanya butuh status satu UKM.
 final isFollowingUkmProvider = Provider.family<bool, String>((ref, ukmId) {
   return ref.watch(followedUkmIdsProvider).value?.contains(ukmId) ?? false;
 });
 
-/// Jumlah pengikut yang ditampilkan setelah status follow lokal diterapkan.
 int followerCountForDisplay({
   required int baseCount,
   required bool followedByMe,

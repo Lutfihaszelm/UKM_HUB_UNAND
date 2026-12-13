@@ -7,9 +7,6 @@ import 'package:ukm_hub/ui/auth/widgets/auth_layout.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
-/// Halaman Login MyPKM (desain: lengkung hijau, foto gedung PKM, kartu form).
-/// View dari [AuthController]; masuk lewat `POST /auth/login` dengan email
-/// atau NIM.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 

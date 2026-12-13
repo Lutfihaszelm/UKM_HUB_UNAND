@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/themes/app_text_styles.dart';
 
-/// Full-width primary CTA with Emerald Unand green (e.g. "Masuk Sekarang ->").
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,

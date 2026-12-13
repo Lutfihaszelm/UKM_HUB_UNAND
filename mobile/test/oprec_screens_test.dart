@@ -7,8 +7,6 @@ import 'package:ukm_hub/ui/core/themes/oprec_theme.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_detail_screen.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 
-/// Font test (Ahem) jauh lebih lebar dari font asli, jadi peringatan overflow
-/// layout diabaikan; yang diuji adalah isi dan perilaku layar.
 void _ignoreOverflow() {
   final original = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -61,7 +59,6 @@ void main() {
       repository: FakeOprecRepository(latency: Duration.zero),
     )));
 
-    // Sheet ditarik ke atas supaya semua kartu terlihat.
     await tester.drag(find.text('MAPALA'), const Offset(0, -500));
     await tester.pumpAndSettle();
 
@@ -69,7 +66,6 @@ void main() {
     expect(find.text('Syarat Pendaftaran'), findsOneWidget);
     expect(find.text('DAFTAR SEKARANG'), findsOneWidget);
 
-    // Syarat ke-4 tersembunyi sampai "lihat selengkapnya" ditekan.
     expect(find.text('Sehat jasmani'), findsNothing);
     await tester.tap(find.text('lihat selengkapnya'));
     await tester.pump();
@@ -94,7 +90,6 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
 
-    // Isi semua data teks (field ada di atas, sebelum layar di-scroll).
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Nama Mahasiswa');
     await tester.enterText(fields.at(1), '2411520000');
@@ -104,17 +99,14 @@ void main() {
         fields.at(4), 'Saya ingin belajar dan berkontribusi di UKM ini.');
     await tester.pump();
 
-    // Scrollable pertama = ListView form (field motivasi punya scrollable sendiri).
     await tester.scrollUntilVisible(find.text('KONFIRMASI'), 300,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Pas Foto'), findsOneWidget);
     expect(find.text('KTM'), findsOneWidget);
     expect(find.text('Dokumen Tambahan (opsional)'), findsOneWidget);
     expect(find.text('Pilih File'), findsNWidgets(3));
-    // Kamera hanya untuk slot gambar (Pas Foto dan KTM), bukan PDF.
     expect(find.byTooltip('Ambil foto'), findsNWidgets(2));
 
-    // Data teks lengkap tetapi berkas wajib belum ada: tombol tetap mati.
     final button = tester.widget<FilledButton>(
         find.ancestor(of: find.text('KONFIRMASI'), matching: find.byType(FilledButton)));
     expect(button.onPressed, isNull);

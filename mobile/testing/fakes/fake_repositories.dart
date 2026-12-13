@@ -1,4 +1,3 @@
-/// Kumpulan Fake Repository untuk unit & widget testing (sesuai arsitektur Compass).
 library;
 
 export 'package:ukm_hub/data/repositories/fake_oprec_repository.dart';

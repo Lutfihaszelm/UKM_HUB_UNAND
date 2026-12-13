@@ -6,27 +6,13 @@ import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 
-/// Hasil baca cache: datanya dan kapan data itu terakhir diambil dari server.
 typedef Cached<T> = ({T data, DateTime cachedAt});
 
-/// "DbHelper" Modul 3: satu-satunya pintu ke database SQLite lokal untuk
-/// cache offline open recruitment dan Pendaftaran Saya.
-///
-/// - Singleton ([instance]) supaya seluruh aplikasi memakai satu koneksi;
-///   membuka banyak koneksi sekaligus bisa membuat database terkunci.
-/// - Lokasi berkas dicari lewat `path_provider`
-///   (`getApplicationDocumentsDirectory`).
-/// - Kode SQL hanya ada di kelas ini; layar tidak pernah menyentuhnya.
-///
-/// Data utama tetap di server; tabel di sini hanya salinan terakhir yang
-/// berhasil diambil, dipakai saat HP tidak bisa terhubung.
 class OprecDatabase {
   OprecDatabase._(this._factory, this._path);
 
-  /// Instance tunggal untuk aplikasi.
   static final OprecDatabase instance = OprecDatabase._(null, null);
 
-  /// Untuk test: database terpisah, mis. `sqflite_common_ffi` di memori.
   factory OprecDatabase.forTesting(
     DatabaseFactory factory, {
     String path = inMemoryDatabasePath,
@@ -39,7 +25,6 @@ class OprecDatabase {
   final String? _path;
   Future<Database>? _opening;
 
-  /// Koneksi dibuka sekali saat pertama dipakai, lalu dipakai ulang.
   Future<Database> get database => _opening ??= _open();
 
   Future<Database> _open() async {
@@ -93,9 +78,7 @@ class OprecDatabase {
     );
   }
 
-  // ─── Postingan oprec ──────────────────────────────────────────────────────
 
-  /// Syarat WHERE untuk filter status, sama dengan query `status` di server.
   static (String?, List<Object?>) _statusWhere(
     OprecListStatus? status,
     DateTime now,
@@ -108,8 +91,6 @@ class OprecDatabase {
     };
   }
 
-  /// Mengganti isi cache untuk satu filter dengan hasil terbaru dari server.
-  /// Postingan lama pada filter itu yang tidak ada lagi di server ikut hilang.
   Future<void> replacePosts(
     List<OprecPost> posts, {
     OprecListStatus? status,
@@ -139,7 +120,6 @@ class OprecDatabase {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  /// Null bila belum pernah ada data tersimpan untuk filter itu.
   Future<Cached<List<OprecPost>>?> getPosts({
     OprecListStatus? status,
     required DateTime now,
@@ -170,13 +150,7 @@ class OprecDatabase {
     return (data: OprecPost.fromMap(rows.single), cachedAt: _oldest(rows));
   }
 
-  // ─── Pendaftaran milik user ───────────────────────────────────────────────
-  // Setiap baris dicatat pemiliknya (owner_id), jadi bila HP dipakai login
-  // akun lain, pendaftaran user sebelumnya tidak ikut tampil.
 
-  /// Mengganti seluruh pendaftaran milik [ownerId] dengan daftar terbaru.
-  /// Riwayat status dan ringkasan postingan yang sudah tersimpan dari layar
-  /// detail dipertahankan, karena daftar dari server tidak membawa riwayat.
   Future<void> replaceRegistrations(
     String ownerId,
     List<Registration> registrations, {
@@ -214,8 +188,6 @@ class OprecDatabase {
     });
   }
 
-  /// Menyimpan atau memperbarui satu pendaftaran (hasil detail, daftar baru,
-  /// atau ubah data).
   Future<void> upsertRegistration(
     String ownerId,
     Registration registration, {
@@ -248,8 +220,6 @@ class OprecDatabase {
     DateTime now,
   ) {
     final row = registration.toMap();
-    // Hasil POST/PATCH dan daftar tidak membawa semua bagian; jangan hapus
-    // bagian yang sebelumnya sudah tersimpan.
     if (old != null) {
       if (registration.history.isEmpty) row['history'] = old['history'];
       if (registration.post == null) row['post'] = old['post'];
@@ -261,7 +231,6 @@ class OprecDatabase {
     };
   }
 
-  /// Null bila user ini belum pernah punya data tersimpan.
   Future<Cached<List<Registration>>?> getRegistrations(String ownerId) async {
     final db = await database;
     final rows = await db.query(
@@ -291,7 +260,6 @@ class OprecDatabase {
     return (data: Registration.fromMap(rows.single), cachedAt: _oldest(rows));
   }
 
-  /// Mengosongkan seluruh cache (mis. untuk test).
   Future<void> clear() async {
     final db = await database;
     await db.delete('oprec_posts');
@@ -304,8 +272,6 @@ class OprecDatabase {
     if (opening != null) await (await opening).close();
   }
 
-  /// Waktu simpan paling lama di antara baris yang dibaca: data yang
-  /// ditampilkan paling tidak sebaru waktu ini.
   static DateTime _oldest(List<Map<String, Object?>> rows) =>
       DateTime.fromMillisecondsSinceEpoch(
         rows.map((r) => r['cached_at']! as int).reduce((a, b) => a < b ? a : b),

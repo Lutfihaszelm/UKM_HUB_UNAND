@@ -1,9 +1,3 @@
-// lib/ui/core/widgets/profile_avatar.dart
-// ===========================================================================
-// ProfileAvatar — Widget Avatar Profil yang dapat dipakai ulang di seluruh app.
-// Menampilkan foto profil user yang login (avatar_url dari server), atau
-// inisial nama bila belum ada foto. Ikut berganti begitu foto diubah.
-// ===========================================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

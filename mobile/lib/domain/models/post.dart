@@ -1,12 +1,6 @@
 import 'package:ukm_hub/config/api_config.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 
-/// Model postingan untuk Modul 1 (feed & detail postingan).
-///
-/// Bentuknya mengikuti objek Post di `docs/api-contract.md`:
-/// id, category, badge, ukm, title, description, location, tags, banner_url,
-/// like_count, comment_count, liked_by_me, published_at. Detail postingan
-/// menambah content, attachments, dan oprec (bila kategori `oprec`).
 class Post {
   const Post({
     required this.id,
@@ -29,13 +23,10 @@ class Post {
 
   final String id;
 
-  /// Salah satu dari: event, lomba, prestasi, oprec, pengumuman.
   final String category;
 
-  /// Label singkat dari server, mis. "Event Nasional".
   final String? badge;
 
-  /// UKM penulis postingan (bentuk ringkas objek UKM).
   final PostAuthor author;
 
   final String title;
@@ -48,13 +39,10 @@ class Post {
   final bool likedByMe;
   final DateTime publishedAt;
 
-  /// Isi lengkap; hanya tersedia dari endpoint detail.
   final String? content;
 
-  /// Lampiran; hanya tersedia dari endpoint detail.
   final List<PostAttachment> attachments;
 
-  /// Data tambahan Open Recruitment bila `category == 'oprec'`.
   final Map<String, dynamic>? oprecRaw;
 
   String get categoryLabel {
@@ -80,10 +68,6 @@ class Post {
     return description;
   }
 
-  /// Mengonversi postingan kategori `oprec` menjadi [OprecPost] agar dapat
-  /// langsung dibuka di `OprecDetailScreen` (Modul 3, FR-06).
-  /// Mendukung field resmi `docs/api-contract.md` (`close_at`, `poster_url`,
-  /// `required_files`) sekaligus alias fallback (`close_date`, `file_slots`).
   OprecPost? toOprecPost() {
     if (category != 'oprec') return null;
     final oprec = oprecRaw;
@@ -215,7 +199,6 @@ class Post {
   }
 }
 
-/// Bentuk ringkas UKM yang menempel pada objek Post.
 class PostAuthor {
   const PostAuthor({
     required this.id,
@@ -248,7 +231,6 @@ class PostAuthor {
   }
 }
 
-/// Lampiran postingan (gambar, video, atau dokumen).
 class PostAttachment {
   const PostAttachment({
     required this.id,
@@ -260,7 +242,6 @@ class PostAttachment {
 
   final String id;
 
-  /// image, video, atau document.
   final String type;
   final String name;
   final int sizeBytes;

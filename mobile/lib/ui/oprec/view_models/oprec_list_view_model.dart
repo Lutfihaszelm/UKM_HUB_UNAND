@@ -4,16 +4,12 @@ import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 
-/// Pesan error yang aman ditampilkan ke user dari error apa pun.
 String oprecErrorMessage(Object error) => error is RegistrationException
     ? error.message
     : 'Terjadi kesalahan. Coba lagi.';
 
-/// Error ditampilkan bersama tombol "Coba Lagi", jadi tidak dicoba ulang
-/// otomatis oleh Riverpod.
 Duration? oprecNoRetry(int retryCount, Object error) => null;
 
-/// Pilihan user di layar daftar oprec.
 class OprecListUiState {
   final OprecListStatus filter;
   final String query;
@@ -27,8 +23,6 @@ class OprecListUiState {
       );
 }
 
-/// ViewModel tab Open Recruitment: menyimpan filter dan kata kunci, dan
-/// memuat ulang data. Layar hanya membaca state dan memanggil method ini.
 class OprecListViewModel extends Notifier<OprecListUiState> {
   @override
   OprecListUiState build() => const OprecListUiState();
@@ -38,7 +32,6 @@ class OprecListViewModel extends Notifier<OprecListUiState> {
 
   void setQuery(String query) => state = state.copyWith(query: query);
 
-  /// Tarik untuk muat ulang. Error tetap tampil lewat [oprecPostsProvider].
   Future<void> refresh() async {
     final provider = oprecPostsProvider(state.filter);
     ref.invalidate(provider);
@@ -47,7 +40,6 @@ class OprecListViewModel extends Notifier<OprecListUiState> {
     } catch (_) {}
   }
 
-  /// Coba Lagi setelah error.
   void retry() => ref.invalidate(oprecPostsProvider(state.filter));
 }
 
@@ -56,8 +48,6 @@ final oprecListViewModelProvider =
       OprecListViewModel.new,
     );
 
-/// Data oprec per filter (GET /oprec?status=...). Yang dibuka: tenggat
-/// terdekat di atas; yang ditutup: yang paling baru ditutup di atas.
 final oprecPostsProvider = FutureProvider.autoDispose
     .family<List<OprecPost>, OprecListStatus>((ref, status) async {
       final posts = [
@@ -73,8 +63,6 @@ final oprecPostsProvider = FutureProvider.autoDispose
       return posts;
     }, retry: oprecNoRetry);
 
-/// Hasil akhir untuk layar: data filter aktif yang disaring kata kunci
-/// (pencarian di sisi klien).
 final visibleOprecPostsProvider =
     Provider.autoDispose<AsyncValue<List<OprecPost>>>((ref) {
       final ui = ref.watch(oprecListViewModelProvider);

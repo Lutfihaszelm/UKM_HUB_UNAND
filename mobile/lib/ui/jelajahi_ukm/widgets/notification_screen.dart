@@ -8,8 +8,6 @@ import 'package:ukm_hub/ui/jelajahi_ukm/view_models/notification_provider.dart';
 import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/notification_tile.dart';
 
-/// FR-13: Notifikasi in-app. Modul 1 menampilkan notifikasi `new_post` dari
-/// UKM yang diikuti.
 class NotificationScreen extends ConsumerWidget {
   const NotificationScreen({super.key});
 

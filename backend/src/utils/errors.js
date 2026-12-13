@@ -1,8 +1,3 @@
-/**
- * Representasi error terstandar sesuai docs/api-contract.md.
- * Format JSON:
- * { "error": { "code": "...", "message": "...", "fields": {...} } }
- */
 class AppError extends Error {
   constructor(status, code, message, fields = undefined) {
     super(message);
@@ -13,9 +8,6 @@ class AppError extends Error {
   }
 }
 
-/**
- * Seluruh 17 kode error resmi Bahasa Indonesia sesuai kontrak API.
- */
 const Errors = {
   badRequest: (message = 'Permintaan tidak dapat dibaca.') =>
     new AppError(400, 'BAD_REQUEST', message),

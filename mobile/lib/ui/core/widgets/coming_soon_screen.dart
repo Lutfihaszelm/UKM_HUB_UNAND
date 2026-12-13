@@ -4,7 +4,6 @@ import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/themes/app_spacing.dart';
 import 'package:ukm_hub/ui/core/themes/app_text_styles.dart';
 
-/// Temporary placeholder for screens not yet designed/implemented.
 class ComingSoonScreen extends StatelessWidget {
   const ComingSoonScreen({super.key, required this.title});
 

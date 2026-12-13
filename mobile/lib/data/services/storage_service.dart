@@ -1,8 +1,3 @@
-// lib/data/services/storage_service.dart
-// ===========================================================================
-// StorageService — Persistensi Data Lokal (shared_preferences + JSON)
-// Menyimpan: sesi & token JWT, profil, komentar lokal, like, dan state polling
-// ===========================================================================
 
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,7 +6,6 @@ class StorageService {
   StorageService._();
   static final StorageService instance = StorageService._();
 
-  // ─── Key constants ───────────────────────────────────────────────────────
   static const _kLoggedIn = 'auth_is_logged_in';
   static const _kAuthToken = 'auth_jwt_token';
   static const _kUserJson = 'auth_user_json';
@@ -21,28 +15,24 @@ class StorageService {
   static const _kNotifLastSince = 'notif_last_server_time';
   static const _kNotifShownIds = 'notif_shown_ids';
 
-  // ─── Profile persistence keys ─────────────────────────────────────────────
   static const _kProfileBio = 'profile_bio';
   static const _kProfileBirthDate = 'profile_birth_date';
   static const _kProfileBirthPlace = 'profile_birth_place';
   static const _kProfileAddress = 'profile_address';
 
-  static const _kPostLiked = 'post_liked_'; // + postId
-  static const _kPostLikeCount = 'post_like_count_'; // + postId
+  static const _kPostLiked = 'post_liked_';
+  static const _kPostLikeCount = 'post_like_count_';
 
-  static const _kComments = 'comments_'; // + postId  → JSON list
-  static const _kCommentLikes = 'comment_likes_'; // + postId → JSON map {id: count}
-  static const _kCommentLikedByMe = 'comment_liked_me_'; // + postId → JSON set [ids]
+  static const _kComments = 'comments_';
+  static const _kCommentLikes = 'comment_likes_';
+  static const _kCommentLikedByMe = 'comment_liked_me_';
 
-  static const _kReports = 'reports_'; // + postId → JSON list
+  static const _kReports = 'reports_';
 
-  // ─── Instance (nullable agar widget test tanpa init() tidak LateError) ───
   SharedPreferences? _prefs;
 
-  // ─── Theme keys ───────────────────────────────────────────────────────────
   static const _kIsDarkMode = 'ui_is_dark_mode';
 
-  /// Dipanggil satu kali di main() sebelum runApp.
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
   }
@@ -51,18 +41,13 @@ class StorageService {
     return _prefs ??= await SharedPreferences.getInstance();
   }
 
-  /// Get the saved dark‑mode preference (default false).
   bool get isDarkMode => _prefs?.getBool(_kIsDarkMode) ?? false;
 
-  /// Persist the dark‑mode choice.
   Future<void> setDarkMode(bool value) async {
     final prefs = await _ensurePrefs();
     await prefs.setBool(_kIsDarkMode, value);
   }
 
-  // ===========================================================================
-  // AUTH & JWT SESSION
-  // ===========================================================================
 
   Future<void> saveLoginSession({
     required String username,
@@ -119,8 +104,6 @@ class StorageService {
     await prefs.setString(_kNotifLastSince, isoUtc);
   }
 
-  /// Id notifikasi yang sudah pernah ditampilkan sebagai popup, agar tidak
-  /// muncul dua kali walau aplikasi ditutup lalu dibuka lagi.
   List<String> get shownNotificationIds =>
       _prefs?.getStringList(_kNotifShownIds) ?? const <String>[];
 
@@ -129,7 +112,6 @@ class StorageService {
     await prefs.setStringList(_kNotifShownIds, ids);
   }
 
-  /// Mengambil nama pengguna dari data login, email, atau username.
   String get displayName {
     final uname = username.trim();
     if (uname.isNotEmpty && uname != 'Pengguna') {
@@ -144,7 +126,6 @@ class StorageService {
     return 'farrel';
   }
 
-  // ─── Profile Getters & Setters ───────────────────────────────────────────
   String get profileBio => _prefs?.getString(_kProfileBio) ?? '';
   Future<void> setProfileBio(String bio) async {
     final prefs = await _ensurePrefs();
@@ -172,9 +153,6 @@ class StorageService {
     await prefs.setString(_kProfileAddress, val);
   }
 
-  // ===========================================================================
-  // LIKE POSTINGAN
-  // ===========================================================================
 
   bool isPostLiked(String postId) =>
       _prefs?.getBool('$_kPostLiked$postId') ?? false;
@@ -192,9 +170,6 @@ class StorageService {
     );
   }
 
-  // ===========================================================================
-  // KOMENTAR
-  // ===========================================================================
 
   Future<void> saveComments(
     String postId,
@@ -226,9 +201,6 @@ class StorageService {
     return decoded.length;
   }
 
-  // ===========================================================================
-  // LIKE KOMENTAR
-  // ===========================================================================
 
   Future<void> saveCommentLikes(
     String postId, {
@@ -257,9 +229,6 @@ class StorageService {
     return decoded.cast<String>().toSet();
   }
 
-  // ===========================================================================
-  // LAPORAN KOMENTAR
-  // ===========================================================================
 
   Future<void> addReport(
     String postId, {
@@ -286,9 +255,6 @@ class StorageService {
     return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  // ===========================================================================
-  // UTILITY
-  // ===========================================================================
 
   Future<void> clearAll() async {
     final prefs = await _ensurePrefs();

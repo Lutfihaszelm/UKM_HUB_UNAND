@@ -10,12 +10,11 @@ import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
-/// Berkas yang sudah dipilih untuk satu slot, beserta hasil pengecekannya.
 class _PickedFile {
   final XFile file;
   final int size;
-  final Uint8List? preview; // isi gambar untuk thumbnail; null untuk PDF
-  final String? error; // null artinya valid
+  final Uint8List? preview;
+  final String? error;
 
   const _PickedFile({
     required this.file,
@@ -25,9 +24,6 @@ class _PickedFile {
   });
 }
 
-/// Form pendaftaran oprec. Dengan [initial], form menjadi mode ubah:
-/// field terisi data lama, slot yang sudah berisi berkas tidak wajib dipilih
-/// ulang, dan yang dikirim hanya field serta berkas yang berubah (PATCH).
 class OprecFormScreen extends StatefulWidget {
   final OprecPost post;
   final OprecRepository repository;
@@ -55,7 +51,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
   final _motivationController = TextEditingController();
   final _imagePicker = ImagePicker();
 
-  /// Berkas terpilih, berkunci [RequiredFile.id].
   final Map<String, _PickedFile> _picked = {};
   bool _isSubmitting = false;
 
@@ -63,7 +58,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
 
   bool get _isEdit => widget.initial != null;
 
-  /// Berkas yang sudah terkirim sebelumnya (mode ubah), berkunci slot.
   late final Map<String, RegistrationFile> _existing = {
     for (final file in widget.initial?.files ?? const <RegistrationFile>[])
       file.requiredFileId: file,
@@ -82,7 +76,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     }
   }
 
-  /// Nilai baru bila berbeda dari data lama; null berarti tidak dikirim.
   String? _changed(TextEditingController controller, String old) {
     final value = controller.text.trim();
     return value == old ? null : value;
@@ -109,7 +102,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
   String? _validateSlot(RequiredFile slot) {
     final picked = _picked[slot.id];
     if (picked == null) {
-      if (_existing.containsKey(slot.id)) return null; // berkas lama dipakai
+      if (_existing.containsKey(slot.id)) return null;
       return slot.isRequired ? 'Berkas wajib diunggah' : null;
     }
     return picked.error;
@@ -126,11 +119,10 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
       type: FileType.custom,
       allowedExtensions: slot.accept.extensions,
     );
-    if (file == null) return; // batal pilih file, tidak perlu update state
+    if (file == null) return;
     await _setFile(slot, field, file.xFile);
   }
 
-  /// Fitur device: kamera, untuk slot yang menerima gambar.
   Future<void> _pickFromCamera(
     RequiredFile slot,
     FormFieldState<void> field,
@@ -138,7 +130,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     try {
       final photo = await _imagePicker.pickImage(
         source: ImageSource.camera,
-        maxWidth: 1600, // foto kamera dikecilkan supaya muat di batas 2 MB
+        maxWidth: 1600,
         imageQuality: 85,
       );
       if (photo == null) return;
@@ -177,7 +169,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
         error: error,
       ),
     );
-    field.didChange(null); // jalankan ulang validasi slot ini
+    field.didChange(null);
   }
 
   void _removeFile(RequiredFile slot, FormFieldState<void> field) {
@@ -198,7 +190,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
   }
 
   Future<void> _submit() async {
-    // 1. Validasi dulu
     if (!_formKey.currentState!.validate()) return;
 
     final initial = widget.initial;
@@ -221,11 +212,9 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
       }
     }
 
-    // 2. Mulai loading
     setState(() => _isSubmitting = true);
 
     try {
-      // 3. Kirim lewat repository, maksimal menunggu 15 detik
       final Future<Registration> request = initial == null
           ? widget.repository.submitRegistration(
               post: widget.post,
@@ -236,7 +225,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
               motivation: _motivationController.text.trim(),
               files: files,
             )
-          // Mode ubah: hanya field dan slot yang berubah (PATCH).
           : widget.repository.updateRegistration(
               initial.id,
               name: name,
@@ -260,7 +248,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     } catch (_) {
       _showMessage('Terjadi kesalahan tak terduga. Coba lagi.', isError: true);
     } finally {
-      // 4. Loading selalu berhenti, sukses maupun gagal
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
@@ -273,7 +260,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
         child: SafeArea(
           child: Form(
             key: _formKey,
-            onChanged: () => setState(() {}), // rebuild saat validasi berubah
+            onChanged: () => setState(() {}),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
               children: [
@@ -286,7 +273,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                     onPressed: () => Navigator.maybePop(context),
                   ),
                 ),
-                // Lebar dibatasi supaya judul terpecah dua baris seperti desain.
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 220),
@@ -321,8 +307,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                     keyboard: TextInputType.number,
                   ),
                 ),
-                // Tidak ada di gambar desain, tetapi wajib menurut kontrak API
-                // (prodi disimpan per pendaftaran).
                 _LabeledField(
                   label: 'Program Studi',
                   child: _whiteField(
@@ -394,8 +378,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     );
   }
 
-  /// Kotak isian putih bersudut bulat penuh (desain), atau kotak besar untuk
-  /// motivasi. Pesan validasi berwarna terang supaya terbaca di latar hijau.
   Widget _whiteField({
     required TextEditingController controller,
     required String? Function(String?) validator,
@@ -454,7 +436,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     );
   }
 
-  /// Satu slot unggah berkas (fitur device: file picker dan kamera).
   Widget _buildFileSlot(RequiredFile slot) {
     return FormField<void>(
       autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -463,25 +444,18 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
         accept: slot.accept,
         picked: _picked[slot.id],
         existingName: _existing[slot.id]?.name,
-        // Pesan "wajib" baru tampil setelah user mencoba mengirim.
         errorText: field.errorText,
         onPickFile: () => _pickFromFiles(slot, field),
         onCamera: slot.accept.allowsCamera
             ? () => _pickFromCamera(slot, field)
             : null,
-        // Slot wajib cukup diganti dengan memilih ulang; desain tidak punya
-        // tombol hapus, jadi tombol ini hanya untuk slot opsional.
         onRemove: slot.isRequired ? null : () => _removeFile(slot, field),
       ),
     );
   }
 }
 
-// =====================================================================
-// Widget-widget kecil penyusun form
-// =====================================================================
 
-/// Label putih tebal di atas field, sesuai desain.
 class _LabeledField extends StatelessWidget {
   final String label;
   final Widget child;
@@ -510,12 +484,10 @@ class _LabeledField extends StatelessWidget {
   }
 }
 
-/// Kartu slot berkas: thumbnail, nama + status, tombol kamera, Pilih File.
 class _FileSlotCard extends StatelessWidget {
   final FileAccept accept;
   final _PickedFile? picked;
 
-  /// Nama berkas yang sudah terkirim (mode ubah); dipakai bila belum diganti.
   final String? existingName;
   final String? errorText;
   final VoidCallback onPickFile;
@@ -636,7 +608,6 @@ class _FileSlotCard extends StatelessWidget {
   }
 }
 
-/// Pratinjau gambar terpilih; ikon untuk PDF atau slot kosong.
 class _Thumbnail extends StatelessWidget {
   final _PickedFile? picked;
   const _Thumbnail({required this.picked});

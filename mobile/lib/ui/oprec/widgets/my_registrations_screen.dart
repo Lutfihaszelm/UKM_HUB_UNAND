@@ -12,8 +12,6 @@ import 'package:ukm_hub/ui/oprec/view_models/registration_view_models.dart';
 import 'package:ukm_hub/ui/oprec/widgets/registration_status_chip.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Pendaftaran Saya: semua pendaftaran oprec milik user, terbaru dulu,
-/// termasuk yang dibatalkan. View dari [MyRegistrationsViewModel].
 class MyRegistrationsScreen extends ConsumerWidget {
   const MyRegistrationsScreen({super.key});
 
@@ -78,7 +76,6 @@ class MyRegistrationsScreen extends ConsumerWidget {
   }
 }
 
-/// Satu pendaftaran: logo + nama UKM, judul oprec, tanggal kirim, status.
 class RegistrationCard extends StatelessWidget {
   final Registration registration;
   final VoidCallback onTap;

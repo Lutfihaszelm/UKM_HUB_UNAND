@@ -6,12 +6,6 @@ import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/feed_provider.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/follow_provider.dart';
 
-/// Notifikasi in-app (FR-13).
-///
-/// Ketika memakai [RemoteNotificationRepository], server PostgreSQL telah
-/// memfilter notifikasi milik pengguna aktif (`GET /api/v1/notifications`).
-/// Ketika memakai [FakeNotificationRepository] di pengujian lokal, penyaringan
-/// dilakukan di klien memakai UKM yang diikuti + `post_id`.
 final notificationListProvider =
     AsyncNotifierProvider<NotificationNotifier, List<NotificationItem>>(
       NotificationNotifier.new,

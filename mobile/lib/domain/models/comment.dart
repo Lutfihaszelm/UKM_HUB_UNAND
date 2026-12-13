@@ -25,7 +25,6 @@ class Comment {
   final String? replyToName;
   final List<Comment> replies;
 
-  /// Inisial 1-3 huruf kapital dari nama penulis (mis. "Aldo dikala hujan" -> "ADH").
   String get initials => initialsForName(authorName);
 
   static String initialsForName(String name) {

@@ -3,11 +3,6 @@ const assert = require('node:assert/strict');
 const app = require('../src/app');
 const db = require('../src/config/db');
 
-// Aturan tambahan hasil keputusan tim (9 Des 2026), di luar teks kontrak:
-// 1. Post dengan published_at di masa depan belum terlihat di endpoint mobile,
-//    dan notifikasi new_post-nya baru muncul saat post tayang.
-// 2. Pendaftaran oprec sebelum open_at ditolak 409 OPREC_CLOSED.
-// Test ini membuat datanya sendiri lalu menghapusnya, sehingga data seed utuh.
 
 let server;
 let baseUrl;
@@ -63,8 +58,8 @@ before(async () => {
     assert.equal(r.status, 200);
     return r.json.data.token;
   };
-  aldoToken = await login('2411522013', 'password123'); // follower Neo Telemetri
-  lutfiToken = await login('2411522010', 'password123'); // pengurus Neo Telemetri
+  aldoToken = await login('2411522013', 'password123');
+  lutfiToken = await login('2411522010', 'password123');
 });
 
 after(async () => {
@@ -75,7 +70,6 @@ after(async () => {
 test('Tahap 6: Post terjadwal tersembunyi & notifikasi new_post muncul saat tayang', async () => {
   const awal = await newPostNotifIds();
 
-  // 1. Lutfi menjadwalkan post 1 jam lagi
   const created = await api('/admin/posts', {
     method: 'POST',
     token: lutfiToken,
@@ -92,7 +86,6 @@ test('Tahap 6: Post terjadwal tersembunyi & notifikasi new_post muncul saat taya
   const postId = created.json.data.id;
 
   try {
-    // 2. Mahasiswa belum bisa melihat atau berinteraksi dengan post itu
     assert.equal((await api(`/posts/${postId}`, { token: aldoToken })).status, 404);
     const feed = await api(`/posts?ukm_id=${UKM_NEO_ID}&limit=50`, {
       token: aldoToken,
@@ -106,18 +99,15 @@ test('Tahap 6: Post terjadwal tersembunyi & notifikasi new_post muncul saat taya
     const comments = await api(`/posts/${postId}/comments`, { token: aldoToken });
     assert.equal(comments.status, 404);
 
-    // 3. Pengurus tetap melihatnya di daftar admin (A4)
     const adminList = await api(`/admin/posts?ukm_id=${UKM_NEO_ID}&limit=50`, {
       token: lutfiToken,
     });
     assert.ok(adminList.json.data.some((p) => p.id === postId));
 
-    // 4. Notifikasi sudah tersimpan, tetapi belum terlihat oleh follower
     const pending = await newPostNotifIds();
     assert.ok(!pending.postIds.includes(postId));
     assert.equal(pending.unread, awal.unread);
 
-    // 5. Jadwal dimundurkan 2 jam (A6): notifikasi ikut pindah, tetap tersembunyi
     const moved = await api(`/admin/posts/${postId}`, {
       method: 'PATCH',
       token: lutfiToken,
@@ -133,7 +123,6 @@ test('Tahap 6: Post terjadwal tersembunyi & notifikasi new_post muncul saat taya
       assert.ok(row.created_at.getTime() > Date.now() + 1.5 * HOUR);
     }
 
-    // 6. Jadwal diubah ke sekarang: post tayang dan notifikasi langsung muncul
     const publishNow = await api(`/admin/posts/${postId}`, {
       method: 'PATCH',
       token: lutfiToken,
@@ -168,7 +157,6 @@ test('Tahap 6: Oprec yang belum dibuka (open_at di masa depan) menolak pendaftar
   const postId = created.json.data.id;
 
   try {
-    // Detail oprec boleh dilihat (post sudah tayang), tetapi belum bisa didaftari
     assert.equal((await api(`/oprec/${postId}`, { token: aldoToken })).status, 200);
 
     const reg = await api(`/oprec/${postId}/registrations`, {
@@ -180,7 +168,6 @@ test('Tahap 6: Oprec yang belum dibuka (open_at di masa depan) menolak pendaftar
     assert.equal(reg.json.error.code, 'OPREC_CLOSED');
     assert.equal(reg.json.error.message, 'Pendaftaran belum dibuka.');
 
-    // status=open hanya berisi oprec yang periodenya sedang berjalan
     const open = await api('/oprec?status=open&limit=50', { token: aldoToken });
     assert.equal(open.status, 200);
     assert.ok(!open.json.data.some((o) => o.id === postId));

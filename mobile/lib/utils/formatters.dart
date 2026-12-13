@@ -36,7 +36,6 @@ String formatLongDate(DateTime date) {
   return '${date.day} ${_longMonths[date.month - 1]} ${date.year}';
 }
 
-/// Contoh: 13 Des 2026, 09.05 (jam lokal HP).
 String formatDateTime(DateTime date) {
   final local = date.toLocal();
   final hour = local.hour.toString().padLeft(2, '0');

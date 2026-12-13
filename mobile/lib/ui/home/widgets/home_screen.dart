@@ -23,13 +23,6 @@ import 'package:ukm_hub/ui/profile/widgets/profile_screen.dart';
 
 enum ViewStatus { loading, success, error }
 
-/// Halaman Beranda "UKM Hub Unand" (gabungan).
-///
-/// - Tab 0 (Home)   : desain beranda baru (header, banner slider, carousel
-///                    postingan, search bar) + section Open Recruitment (Modul 3).
-/// - Tab 1 (UKM)    : JelajahiUkmScreen (Modul 1).
-/// - Tab 2 (Oprec)  : OprecListScreen (Modul 3).
-/// - Tab 3 (Profil) : membuka route AppRoutes.profile.
 class HomeScreen extends ConsumerStatefulWidget {
   final int initialTabIndex;
 
@@ -40,30 +33,24 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  // Warna Utama & Tema
   static const Color primaryGreen = Color(0xFF2C6E49);
   static const Color backgroundColor = Color(0xFFEBF1EC);
   static const Color navPillColor = Color(0xFF427C5C);
 
-  // State loading data (dari modul teman)
   final _repository = UkmRepository();
   ViewStatus _status = ViewStatus.loading;
   String _errorMessage = '';
   final bool _simulateError = false;
 
-  // Indeks aktif Bottom Navigation Bar
   int _selectedNavIndex = 0;
   int _previousNavIndex = 0;
 
-  // Banner Carousel State
   late final PageController _bannerController;
   int _currentBannerIndex = 0;
 
-  // Post Carousel State
   late final PageController _postController;
   int _currentPostIndex = 0;
 
-  // Data Banner Slider
   final List<_BannerItem> _banners = const [
     _BannerItem(
       imageAsset: 'assets/images/bemkm.jpg',
@@ -91,7 +78,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
   ];
 
-  // State pencarian & filter postingan Beranda
   final TextEditingController _postSearchController = TextEditingController();
   String _postSearchQuery = '';
   String? _selectedUkmId;
@@ -137,7 +123,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  /// Home dan Open Recruitment berlatar hijau muda; Jelajahi UKM putih; Profil hijau tua.
   Color get _tabBackground => switch (_selectedNavIndex) {
         1 => Colors.white,
         3 => primaryGreen,
@@ -171,12 +156,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// Isi tiap tab bottom navigation (integrasi modul).
   Widget _buildTabBody() {
     return switch (_selectedNavIndex) {
-      0 => _buildHomeTab(), // Home feed
-      1 => JelajahiUkmScreen(onProfileTap: _openProfile), // Jelajahi UKM (Modul 1)
-      2 => OprecListScreen(onProfileTap: _openProfile), // Daftar Open Recruitment (Modul 3)
+      0 => _buildHomeTab(),
+      1 => JelajahiUkmScreen(onProfileTap: _openProfile),
+      2 => OprecListScreen(onProfileTap: _openProfile),
       3 => ProfileScreen(
           isCurrentUser: true,
           showBottomNav: false,
@@ -195,9 +179,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Konten Home: desain baru + section Open Recruitment (Modul 3)
-  // ─────────────────────────────────────────────────────────────────────────────
   Future<void> _refreshHome() async {
     await Future.wait([
       PostStreamHub.instance.refreshPosts(ref.read(postRepositoryProvider)),
@@ -212,7 +193,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Stack(
       children: [
-        // 1. Background Image 'bgpkm.jpg' tetap diam saat konten digulir
         Positioned(
           top: 0,
           left: 0,
@@ -228,7 +208,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
 
-        // 2. Lengkungan hijau organik tetap diam saat konten digulir
         Positioned(
           top: 0,
           left: 0,
@@ -239,7 +218,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
 
-        // 3. Konten utama (hanya konten yang di-scroll)
         SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -257,7 +235,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   _buildBannerSlider(screenHeight),
                   const SizedBox(height: 12),
 
-                  // Carousel postingan (tinggi tetap agar bisa di dalam scroll)
                   SizedBox(
                     height: carouselHeight,
                     child: _buildPostinganCarousel(),
@@ -267,7 +244,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   _buildSearchAndFilterBar(),
                   const SizedBox(height: 20),
 
-                  // Section Open Recruitment (Modul 3)
                   _buildOprecSection(),
                   const SizedBox(height: 24),
                 ],
@@ -279,9 +255,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Section Open Recruitment
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildOprecSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -299,7 +272,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   color: Color(0xFF0F172A),
                 ),
               ),
-              // Membuka tab Open Recruitment (Modul 3).
               GestureDetector(
                 onTap: () => setState(() => _selectedNavIndex = 2),
                 behavior: HitTestBehavior.opaque,
@@ -333,9 +305,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 1. Header: "MyUKM HubUnand" & Kapsul "You [Avatar]"
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
@@ -395,9 +364,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 2. Banner Slider (Swipeable + Dots Indicator interaktif)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildBannerSlider(double screenHeight) {
     final bannerHeight = (screenHeight * 0.21).clamp(160.0, 195.0).toDouble();
 
@@ -568,9 +534,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 3. Carousel Postingan Horizontal (StreamBuilder dari database)
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildPostinganCarousel() {
     return StreamBuilder<List<Post>>(
       stream: _postsStream,
@@ -729,7 +692,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Gambar postingan + logo UKM bundar di kanan atas
                 Expanded(
                   flex: 3,
                   child: Stack(
@@ -794,7 +756,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
 
-                // Info postingan: judul, panah, likes, comments, share
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Column(
@@ -891,9 +852,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 4. Search Bar ("Jelajahi postingan") & Filter UKM Button
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildSearchAndFilterBar() {
     final hasFilter = _selectedUkmId != null;
 
@@ -1200,9 +1158,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 5. Bottom Navigation Bar
-  // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildBottomNavigationBar() {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
@@ -1302,14 +1257,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // ── Helper: Nama tampilan untuk tombol kapsul pojok kanan atas ──────────
   String get _currentDisplayTitleName {
     final name = StorageService.instance.displayName;
     if (name.isEmpty) return 'You';
     return name[0].toUpperCase() + name.substring(1);
   }
 
-  // ── Helper: Fallback widget jika thumbnail asset tidak ditemukan ─────────
   Widget _buildThumbnailFallback(Post post) {
     final gradient = postCategoryGradient(post.category);
 
@@ -1332,7 +1285,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Kartu ringkas postingan oprec di Home. Tap -> Detail Open Recruitment.
 class _OprecCard extends StatelessWidget {
   final OprecPost post;
   const _OprecCard({required this.post});
@@ -1429,9 +1381,6 @@ class _OprecCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Model Data Item Banner Slider
-// ─────────────────────────────────────────────────────────────────────────────
 class _BannerItem {
   final String imageAsset;
   final String badgeText;
@@ -1446,9 +1395,6 @@ class _BannerItem {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Painter Lengkungan Hijau Organik (#2C6E49)
-// ─────────────────────────────────────────────────────────────────────────────
 class _HeaderGreenCurvePainter extends CustomPainter {
   final Color color;
 

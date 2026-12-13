@@ -1,7 +1,3 @@
-/// Kumpulan fungsi validasi yang bisa dipakai ulang (reusable).
-/// Aturan validator di Flutter:
-/// - return null -> input VALID
-/// - return 'pesan' -> input TIDAK VALID, pesan tampil di bawah field
 class Validators {
  Validators._();
  static String? requiredField(String? value, {String fieldName = 'Field ini'}) {
@@ -21,7 +17,6 @@ class Validators {
   return null;
   }
 
-  /// Menerima alamat email valid ATAU NIM mahasiswa 10 digit sesuai kontrak login.
   static String? emailOrNim(String? value) {
     final requiredError = requiredField(value, fieldName: 'Email atau NIM');
     if (requiredError != null) return requiredError;
@@ -39,7 +34,6 @@ class Validators {
     return null;
   }
 
-  /// Nomor HP untuk registrasi akun (9 sampai 15 digit, opsional awalan `+`).
   static String? phoneNumber(String? value) {
     final requiredError = requiredField(value, fieldName: 'Nomor HP');
     if (requiredError != null) return requiredError;
@@ -75,9 +69,7 @@ class Validators {
  return null;
  }
 
-  // ---------- Validator form Open Recruitment (Modul 3) ----------
 
-  // Batas panjang disamakan dengan aturan field di API contract.
   static String? _lengthBetween(
     String? value,
     int min,
@@ -106,8 +98,6 @@ class Validators {
     return null;
   }
 
-  /// Nomor Indonesia: 08..., 628..., atau +628...; 10 sampai 13 digit bila
-  /// diawali 08. Sama dengan CHECK `whatsapp` di API contract.
   static String? whatsapp(String? value) {
     final requiredError = requiredField(value, fieldName: 'No. WhatsApp');
     if (requiredError != null) return requiredError;

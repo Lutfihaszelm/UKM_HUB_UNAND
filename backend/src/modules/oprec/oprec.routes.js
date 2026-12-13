@@ -37,9 +37,6 @@ const VALID_REG_STATUSES = new Set([
   'dibatalkan',
 ]);
 
-/**
- * Memformat satu baris oprec menjadi Objek Oprec (dipakai GET /oprec & GET /oprec/:post_id).
- */
 function formatOprecItem(req, postRow, oprecDetail) {
   return {
     id: postRow.id,
@@ -62,9 +59,6 @@ function formatOprecItem(req, postRow, oprecDetail) {
   };
 }
 
-/**
- * Mengambil Objek Registration lengkap (dipakai endpoint mobile 21–24 & admin A12/A13/A15).
- */
 async function fetchRegistrationObject(
   req,
   registrationId,
@@ -195,9 +189,6 @@ async function fetchRegistrationObject(
   return obj;
 }
 
-/**
- * Mengurai daftar berkas Multer berformat field "files[<required_file_id>]".
- */
 function parseSlotUploads(uploadedFiles = [], slotMap) {
   const bySlotId = new Map();
   const invalidFields = {};
@@ -227,20 +218,11 @@ function parseSlotUploads(uploadedFiles = [], slotMap) {
   return { bySlotId, invalidFields };
 }
 
-/**
- * Berkas yang terunggah tetapi tidak dipakai (mis. satu slot dikirim dua kali,
- * yang dipakai hanya berkas terakhir). Dihapus setelah transaksi sukses agar
- * tidak menumpuk di folder privat.
- */
 function unusedUploads(uploadedFiles, bySlotId) {
   const used = new Set([...bySlotId.values()].map((item) => item.file));
   return uploadedFiles.filter((f) => !used.has(f));
 }
 
-/**
- * 19. GET /api/v1/oprec
- * Daftar postingan oprec (?status=open|closed&ukm_id=...&page=1&limit=20).
- */
 router.get(
   '/oprec',
   requireAuth,
@@ -270,7 +252,6 @@ router.get(
     const conditions = ["p.category = 'oprec'", 'p.published_at <= now()'];
 
     if (status === 'open') {
-      // Sama dengan has_open_oprec: sudah dibuka (open_at) dan belum ditutup.
       conditions.push('now() BETWEEN d.open_at AND d.close_at');
     } else if (status === 'closed') {
       conditions.push('now() > d.close_at');
@@ -325,10 +306,6 @@ router.get(
   })
 );
 
-/**
- * 20. GET /api/v1/oprec/:post_id
- * Detail satu oprec.
- */
 router.get(
   '/oprec/:post_id',
   requireAuth,
@@ -363,10 +340,6 @@ router.get(
   })
 );
 
-/**
- * 21. POST /api/v1/oprec/:post_id/registrations
- * Mendaftar oprec + unggah berkas per slot (multipart/form-data).
- */
 router.post(
   '/oprec/:post_id/registrations',
   requireAuth,
@@ -390,13 +363,10 @@ router.post(
       );
       if (oprecRes.rowCount === 0) throw Errors.notFound();
       if (oprecRes.rows[0].is_closed) throw Errors.oprecClosed();
-      // Kontrak hanya mengatur close_at; keputusan tim (9 Des 2026): pendaftaran
-      // sebelum open_at juga ditolak dengan kode yang sama, pesan berbeda.
       if (oprecRes.rows[0].not_open_yet) {
         throw Errors.oprecClosed('Pendaftaran belum dibuka.');
       }
 
-      // Cek pendaftaran aktif milik user pada oprec ini
       const activeReg = await db.query(
         `SELECT 1 FROM oprec_registrations
          WHERE user_id = $1 AND post_id = $2 AND status <> 'dibatalkan'`,
@@ -406,7 +376,6 @@ router.post(
         throw Errors.alreadyRegistered();
       }
 
-      // Ambil daftar slot berkas oprec
       const slotsRes = await db.query(
         `SELECT id, label, accept, is_required
          FROM oprec_required_files
@@ -526,10 +495,6 @@ router.post(
   })
 );
 
-/**
- * 22. GET /api/v1/registrations
- * Daftar pendaftaran oprec milik pengguna yang sedang login.
- */
 router.get(
   '/registrations',
   requireAuth,
@@ -581,10 +546,6 @@ router.get(
   })
 );
 
-/**
- * 23. GET /api/v1/registrations/:id
- * Detail satu pendaftaran oprec beserta riwayat status (history).
- */
 router.get(
   '/registrations/:id',
   requireAuth,
@@ -609,10 +570,6 @@ router.get(
   })
 );
 
-/**
- * 24. PATCH /api/v1/registrations/:id
- * Ubah data pendaftaran atau ganti berkas per slot (hanya saat menunggu & sebelum close_at).
- */
 router.patch(
   '/registrations/:id',
   requireAuth,
@@ -702,8 +659,6 @@ router.patch(
       }
 
       const updatedReg = await db.withTransaction(async (client) => {
-        // Syarat status diulang di UPDATE: bila admin mengubah status di sela
-        // pengecekan di atas dan baris ini, tidak ada baris yang berubah.
         const upd = await client.query(
           `UPDATE oprec_registrations
            SET full_name = $1,
@@ -762,13 +717,11 @@ router.patch(
         );
       });
 
-      // Hapus berkas lama yang sudah digantikan setelah transaksi sukses
       for (const oldPath of oldFilePathsToDelete) {
         if (fs.existsSync(oldPath)) {
           try {
             fs.unlinkSync(oldPath);
           } catch (_e) {
-            // Abaikan
           }
         }
       }
@@ -782,10 +735,6 @@ router.patch(
   })
 );
 
-/**
- * 25. DELETE /api/v1/registrations/:id
- * Batalkan pendaftaran (soft-cancel menjadi 'dibatalkan', riwayat & berkas tetap disimpan).
- */
 router.delete(
   '/registrations/:id',
   requireAuth,
@@ -810,7 +759,6 @@ router.delete(
     if (current.user_id !== req.user.id) {
       throw Errors.forbidden();
     }
-    // Sesuai kontrak modul3.md: periksa REGISTRATION_LOCKED lebih dulu sebelum OPREC_CLOSED
     if (current.status !== 'menunggu') {
       throw Errors.registrationLocked();
     }
@@ -819,8 +767,6 @@ router.delete(
     }
 
     await db.withTransaction(async (client) => {
-      // Syarat status diulang di UPDATE agar tidak menimpa perubahan status
-      // oleh admin yang terjadi bersamaan (riwayat tetap konsisten).
       const upd = await client.query(
         `UPDATE oprec_registrations
          SET status = 'dibatalkan', cancelled_at = now(), updated_at = now()
@@ -842,10 +788,6 @@ router.delete(
   })
 );
 
-/**
- * 26. GET /api/v1/registrations/:id/files/:file_id
- * Unduh berkas pendaftaran milik sendiri secara privat (NFR-04).
- */
 router.get(
   '/registrations/:id/files/:file_id',
   requireAuth,

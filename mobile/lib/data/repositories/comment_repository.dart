@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/comment.dart';
 
-/// Endpoint 12 sampai 17 di `docs/api-contract.md`.
 class CommentRepository {
   const CommentRepository(this._client);
 
@@ -49,7 +48,6 @@ final commentsProvider = FutureProvider.autoDispose
       (ref, postId) => ref.watch(commentRepositoryProvider).fetch(postId),
     );
 
-/// Stream controller siaran per postingan agar `CommentSection` memakai `StreamBuilder`.
 class CommentStreamHub {
   CommentStreamHub._();
 

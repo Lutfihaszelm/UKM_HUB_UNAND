@@ -36,15 +36,12 @@ class AppRoutes {
   static const String postDetail = '/post-detail';
   static const String profile = '/profile';
 
-  // Modul 1: Direktori, Feed, dan Notifikasi UKM.
   static const String oprecDetail = '/oprec-detail';
   static const String ukmDetail = '/ukm-detail';
   static const String feed = '/feed';
   static const String notifications = '/notifications';
   static const String ukmPostDetail = '/ukm-post-detail';
 
-  // Modul 3: Pendaftaran Saya. registrationDetail menerima id pendaftaran
-  // (String), supaya notifikasi cukup membawa registration_id.
   static const String myRegistrations = '/my-registrations';
   static const String registrationDetail = '/registration-detail';
 
@@ -79,7 +76,7 @@ class AppRoutes {
             settings: settings,
           );
         }
-        return null; // data salah/kosong -> halaman 404
+        return null;
       case catatanForm:
         return MaterialPageRoute<String>(
           builder: (_) => const CatatanFormScreen(),
@@ -134,7 +131,6 @@ class AppRoutes {
           builder: (_) => ProfileScreen(isCurrentUser: isCurrentUser),
           settings: settings,
         );
-      // ── Modul 1: Direktori & Feed UKM ──────────────────────────────────────
       case ukmDetail:
         final args = settings.arguments;
         if (args is modul1.Ukm) {
@@ -164,7 +160,7 @@ class AppRoutes {
           settings: settings,
         );
       default:
-        return null; // route tidak terdaftar -> halaman 404
+        return null;
     }
   }
 

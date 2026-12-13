@@ -6,10 +6,6 @@ import 'package:ukm_hub/domain/models/ukm.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/follow_button.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_logo_view.dart';
 
-/// Kartu UKM pada halaman "Jelajahi UKM".
-///
-/// Mengikuti desain Figma terbaru: kartu putih ringkas, logo di kiri, nama
-/// hijau, bookmark follow di kanan atas, avatar anggota, dan tombol "More".
 class UkmCard extends ConsumerWidget {
   const UkmCard({super.key, required this.ukm, this.onTap});
 
@@ -123,8 +119,6 @@ class UkmCard extends ConsumerWidget {
   }
 }
 
-/// Tumpukan avatar anggota. Untuk sementara memakai avatar generik sampai
-/// backend menyediakan foto anggota.
 class _MemberStack extends StatelessWidget {
   const _MemberStack();
 

@@ -5,7 +5,6 @@ import 'package:ukm_hub/data/repositories/post_repository.dart';
 import 'package:ukm_hub/domain/models/post.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/follow_provider.dart';
 
-/// Cakupan feed: semua UKM atau hanya UKM yang diikuti.
 enum FeedScope {
   all('Semua'),
   following('Diikuti');
@@ -15,7 +14,6 @@ enum FeedScope {
   final String label;
 }
 
-/// Lima kategori postingan sesuai kontrak API.
 const List<String> kFeedCategories = [
   'event',
   'lomba',
@@ -41,7 +39,6 @@ String feedCategoryLabel(String category) {
   }
 }
 
-// ── Filter state ────────────────────────────────────────────────────────────
 
 final feedScopeProvider = NotifierProvider<FeedScopeNotifier, FeedScope>(
   FeedScopeNotifier.new,
@@ -67,7 +64,6 @@ class PostSearchQueryNotifier extends Notifier<String> {
   void clear() => state = '';
 }
 
-/// null = semua kategori.
 final selectedCategoryProvider =
     NotifierProvider<SelectedCategoryNotifier, String?>(
       SelectedCategoryNotifier.new,
@@ -81,7 +77,6 @@ class SelectedCategoryNotifier extends Notifier<String?> {
   void clear() => state = null;
 }
 
-/// null = semua UKM.
 final selectedFeedUkmProvider =
     NotifierProvider<SelectedFeedUkmNotifier, String?>(
       SelectedFeedUkmNotifier.new,
@@ -102,15 +97,11 @@ final hasActiveFeedFilterProvider = Provider<bool>((ref) {
       ref.watch(postSearchQueryProvider).trim().isNotEmpty;
 });
 
-// ── Data ────────────────────────────────────────────────────────────────────
 
-/// Semua postingan tanpa filter. Dipakai juga oleh notifikasi untuk memetakan
-/// post_id ke UKM pemiliknya.
 final allPostsProvider = FutureProvider<List<Post>>((ref) {
   return ref.watch(postRepositoryProvider).fetchPosts();
 });
 
-/// Feed sesuai scope + kategori + UKM + kata kunci.
 final feedPostsProvider = FutureProvider<List<Post>>((ref) async {
   final scope = ref.watch(feedScopeProvider);
   final category = ref.watch(selectedCategoryProvider);

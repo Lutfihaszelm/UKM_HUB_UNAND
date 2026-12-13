@@ -6,25 +6,16 @@ import 'package:ukm_hub/config/auth_providers.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/user.dart';
 
-/// Batas ukuran foto profil, sama dengan server (`PUT /me/avatar`).
 const int kMaxAvatarBytes = 2 * 1024 * 1024;
 
-/// ViewModel ganti dan hapus foto profil. State-nya hanya "sedang memproses";
-/// foto yang tampil dibaca dari [currentUserProvider], yang diperbarui di sini
-/// setelah server berhasil menyimpan.
 class ProfilePhotoViewModel extends Notifier<bool> {
   @override
   bool build() => false;
 
   bool get isBusy => state;
 
-  /// Mengunggah [photo]. Mengembalikan null bila berhasil, atau pesan error
-  /// yang aman ditampilkan ke user.
   Future<String?> upload(XFile photo) async {
     if (state) return null;
-    // Selama galeri/kamera terbuka aplikasi ada di latar belakang dan tidak
-    // ada layar yang memakai ViewModel ini. Tanpa keepAlive, provider
-    // autoDispose dibuang di tengah unggahan.
     final link = ref.keepAlive();
     try {
       if (await photo.length() > kMaxAvatarBytes) {
@@ -39,7 +30,6 @@ class ProfilePhotoViewModel extends Notifier<bool> {
     }
   }
 
-  /// Menghapus foto profil; tampilan kembali ke inisial nama.
   Future<String?> remove() async {
     if (state) return null;
     final link = ref.keepAlive();
@@ -68,7 +58,6 @@ class ProfilePhotoViewModel extends Notifier<bool> {
           ? error.fields.values.first
           : error.message;
     } catch (error, stack) {
-      // Pesan ke user dibuat umum; penyebab aslinya tetap terlihat di terminal.
       debugPrint('[ProfilePhoto] $error\n$stack');
       return fallback;
     } finally {

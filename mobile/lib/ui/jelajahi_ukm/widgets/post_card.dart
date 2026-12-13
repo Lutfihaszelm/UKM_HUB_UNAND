@@ -4,8 +4,6 @@ import 'package:ukm_hub/domain/models/post.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 
-/// Banner postingan. Memakai gambar bila ada, jika tidak memakai gradasi
-/// warna sesuai kategori agar kartu tetap hidup tanpa aset tambahan.
 class PostBanner extends StatelessWidget {
   const PostBanner({
     super.key,
@@ -145,14 +143,8 @@ IconData postCategoryIcon(String category) {
   }
 }
 
-/// Varian tampilan kartu postingan.
-///
-/// [feed] adalah kartu feed lengkap dengan penulis, ringkasan, dan meta.
-/// [detail] adalah kartu ringkas pada tab Postingan profil UKM: banner di
-/// atas, judul, lalu footer tanggal.
 enum PostCardVariant { feed, detail }
 
-/// Kartu postingan pada feed Modul 1.
 class PostCard extends StatelessWidget {
   const PostCard({
     super.key,
@@ -330,10 +322,6 @@ class PostCard extends StatelessWidget {
   }
 }
 
-/// Kartu postingan ringkas untuk tab Postingan profil UKM.
-///
-/// Susunannya mengikuti referensi: banner gambar di atas, blok judul putih,
-/// lalu footer abu-abu berisi ikon jam, tanggal, dan chevron.
 class _DetailPostCard extends StatelessWidget {
   const _DetailPostCard({required this.post, this.onTap});
 

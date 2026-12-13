@@ -1,4 +1,3 @@
-/// Model data untuk UKM (Unit Kegiatan Mahasiswa).
 class Ukm {
   final String id;
   final String name;

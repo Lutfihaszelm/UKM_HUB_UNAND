@@ -12,7 +12,6 @@ import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 import 'package:ukm_hub/ui/core/widgets/profile_avatar.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 
-/// Target aksi pada bar input komentar bawah (balas atau ubah komentar).
 class CommentInputTarget {
   const CommentInputTarget._({this.replyTo, this.editing});
 
@@ -23,7 +22,6 @@ class CommentInputTarget {
   final Comment? editing;
 }
 
-/// Bagian daftar komentar di dalam kartu putih Detail Postingan (`StreamBuilder`).
 class CommentSection extends ConsumerStatefulWidget {
   const CommentSection({
     super.key,
@@ -283,7 +281,6 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Foto profil penulis komentar (atau inisial hijau bila belum ada foto)
               if (effectiveAvatar != null && effectiveAvatar.isNotEmpty)
                 ClipOval(
                   child: SizedBox(
@@ -333,7 +330,6 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
                 ),
               ),
               const SizedBox(width: 8),
-              // Tombol Like Komentar di sisi kanan kartu
               GestureDetector(
                 onTap: _busy
                     ? null
@@ -370,7 +366,6 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
               ),
             ],
           ),
-          // Baris aksi bawah: waktu · Balas · Lapor (· Ubah · Hapus bila milik sendiri)
           Padding(
             padding: EdgeInsets.only(left: isReply ? 44 : 48, top: 6),
             child: Row(
@@ -532,7 +527,6 @@ class _CommentSectionState extends ConsumerState<CommentSection> {
   }
 }
 
-/// Bar input komentar yang menempel di bagian bawah layar Detail Postingan.
 class CommentBottomInputBar extends ConsumerStatefulWidget {
   const CommentBottomInputBar({
     super.key,
@@ -640,7 +634,6 @@ class _CommentBottomInputBarState extends ConsumerState<CommentBottomInputBar> {
 
   Widget _buildUserAvatar() {
     try {
-      // Foto profil dari server (avatar_url); tanpa foto tampil inisial.
       if (ref.watch(currentUserProvider)?.avatarUrl != null) {
         return const ProfileAvatar(radius: 20);
       }

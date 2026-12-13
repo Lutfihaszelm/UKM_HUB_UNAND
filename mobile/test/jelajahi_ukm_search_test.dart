@@ -68,8 +68,6 @@ void main() {
 
     test('partial match "ukm" returns 5 results', () async {
       await loadList();
-      // "ukm" matches: UKM Seni (UKS), UKM Olahraga (UKO),
-      // UKM PHP, UKM Penalaran, UKM PIKA
       container.read(searchQueryProvider.notifier).update('ukm');
       final list = container.read(filteredUkmListProvider).value!;
 
@@ -114,8 +112,6 @@ void main() {
       container.read(searchQueryProvider.notifier).update('andalas');
       final list = container.read(filteredUkmListProvider).value!;
 
-      // Matches: UKPM Genta Andalas, Andalas Sinematografi,
-      // ADS (Andalas Debating Society)
       expect(list.length, 3);
       expect(list.map((u) => u.name).toList(), [
         'UKPM Genta Andalas',

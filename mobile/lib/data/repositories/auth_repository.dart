@@ -5,7 +5,6 @@ import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/user.dart';
 
-/// Hasil autentikasi `POST /auth/login` atau `POST /auth/register`.
 class AuthSession {
   const AuthSession({
     required this.token,
@@ -32,7 +31,6 @@ class AuthSession {
   }
 }
 
-/// Kontrak autentikasi untuk login (Email/NIM), registrasi, sesi `/me`, & logout.
 abstract class AuthRepository {
   Future<AuthSession> login({
     required String identifier,
@@ -49,13 +47,10 @@ abstract class AuthRepository {
 
   Future<User> fetchMe();
 
-  /// Mengubah nama tampilan pengguna (`PATCH /me`).
   Future<User> updateDisplayName(String nama);
 
-  /// Mengganti foto profil (`PUT /me/avatar`, multipart field `avatar`).
   Future<User> uploadAvatar(XFile photo);
 
-  /// Menghapus foto profil (`DELETE /me/avatar`).
   Future<User> deleteAvatar();
 
   Future<void> logout();
@@ -138,7 +133,6 @@ class RemoteAuthRepository implements AuthRepository {
     return _persistUser(User.fromJson(_extractDataMap(body)));
   }
 
-  /// Menyimpan profil terbaru ke sesi lokal, token tetap yang lama.
   Future<User> _persistUser(User user) async {
     final initial = user.nama.trim().isNotEmpty
         ? user.nama.trim()[0].toUpperCase()

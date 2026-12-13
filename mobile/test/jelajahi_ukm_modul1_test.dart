@@ -265,7 +265,6 @@ void main() {
           true,
         );
 
-        // Refresh tidak boleh mengembalikan status belum dibaca.
         container.invalidate(notificationListProvider);
         final refreshed = await container.read(notificationListProvider.future);
         expect(refreshed.every((item) => item.isRead), true);
@@ -330,7 +329,6 @@ void main() {
       expect(find.text('neotelemetri@unand.ac.id'), findsOneWidget);
       expect(find.text('https://neotelemetri.com'), findsOneWidget);
 
-      // Sudah diikuti: tombol abu-abu pudar dengan teks abu tua.
       Material buttonOf(String label) => tester.widget<Material>(
         find.ancestor(of: find.text(label), matching: find.byType(Material)).first,
       );
@@ -343,7 +341,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Follow'), findsOneWidget);
-      // Belum diikuti: kembali hitam dengan teks putih.
       expect(buttonOf('Follow').color, const Color(0xFF111111));
       expect(textColorOf('Follow'), Colors.white);
     });

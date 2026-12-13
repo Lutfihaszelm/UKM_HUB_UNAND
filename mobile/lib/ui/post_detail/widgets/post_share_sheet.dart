@@ -4,10 +4,6 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:ukm_hub/config/api_config.dart';
 
-/// Menampilkan modal bottom sheet responsif untuk membagikan postingan
-/// dengan 3 pilihan: WhatsApp, Instagram, dan Salin Tautan.
-///
-/// Pengiriman ke WhatsApp dan Instagram memanggil `share_plus` (`SharePlus.instance.share`).
 Future<void> showPostShareSheet(
   BuildContext context, {
   required String postId,

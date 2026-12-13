@@ -21,10 +21,6 @@ const VALID_REPORT_REASONS = new Set([
   'lainnya',
 ]);
 
-/**
- * Mengambil satu komentar lengkap (baik komentar induk maupun balasan)
- * sesuai bentuk Objek Comment pada docs/api-contract.md.
- */
 async function fetchSingleComment(commentId, currentUserId, client = db, req = null) {
   const res = await client.query(
     `SELECT
@@ -104,7 +100,6 @@ async function fetchSingleComment(commentId, currentUserId, client = db, req = n
     created_at: row.created_at,
   };
 
-  // Bila komentar tingkat atas, sertakan reply_count dan daftar replies
   if (!row.parent_id) {
     const repliesRes = await client.query(
       `SELECT
@@ -183,9 +178,6 @@ async function fetchSingleComment(commentId, currentUserId, client = db, req = n
   return base;
 }
 
-/**
- * 10. PUT /api/v1/posts/:id/like (Idempoten)
- */
 router.put(
   '/posts/:id/like',
   requireAuth,
@@ -218,9 +210,6 @@ router.put(
   })
 );
 
-/**
- * 11. DELETE /api/v1/posts/:id/like (Idempoten)
- */
 router.delete(
   '/posts/:id/like',
   requireAuth,
@@ -251,10 +240,6 @@ router.delete(
   })
 );
 
-/**
- * 12. GET /api/v1/posts/:id/comments
- * Daftar komentar berjenjang (?sort=terbaru|terpopuler&page=1&limit=20).
- */
 router.get(
   '/posts/:id/comments',
   requireAuth,
@@ -432,10 +417,6 @@ router.get(
   })
 );
 
-/**
- * 13. POST /api/v1/posts/:id/comments
- * Tambah komentar induk atau balasan (+ notifikasi comment_reply dalam 1 transaksi DB).
- */
 router.post(
   '/posts/:id/comments',
   requireAuth,
@@ -501,7 +482,6 @@ router.post(
       );
       const newCommentId = inserted.rows[0].id;
 
-      // Buat notifikasi comment_reply bila membalas komentar pengguna lain
       if (targetComment && targetComment.user_id !== req.user.id) {
         const orgCheck = await client.query(
           'SELECT 1 FROM ukm_admins WHERE user_id = $1 AND ukm_id = $2',
@@ -530,10 +510,6 @@ router.post(
   })
 );
 
-/**
- * 14. PATCH /api/v1/comments/:id
- * Edit komentar milik sendiri.
- */
 router.patch(
   '/comments/:id',
   requireAuth,
@@ -570,10 +546,6 @@ router.patch(
   })
 );
 
-/**
- * 15. DELETE /api/v1/comments/:id
- * Hapus komentar milik sendiri (komentar induk otomatis cascade menghapus balasannya).
- */
 router.delete(
   '/comments/:id',
   requireAuth,
@@ -595,9 +567,6 @@ router.delete(
   })
 );
 
-/**
- * 16. PUT /api/v1/comments/:id/like (Idempoten)
- */
 router.put(
   '/comments/:id/like',
   requireAuth,
@@ -629,9 +598,6 @@ router.put(
   })
 );
 
-/**
- * 17. DELETE /api/v1/comments/:id/like (Idempoten)
- */
 router.delete(
   '/comments/:id/like',
   requireAuth,
@@ -661,10 +627,6 @@ router.delete(
   })
 );
 
-/**
- * 18. POST /api/v1/comments/:id/report
- * Laporkan komentar (201 laporan pertama, 200 bila diulang oleh pelapor yang sama).
- */
 router.post(
   '/comments/:id/report',
   requireAuth,
@@ -687,8 +649,6 @@ router.post(
       });
     }
 
-    // ON CONFLICT: dua laporan bersamaan dari orang yang sama tidak bentrok (unik
-    // comment_id + reporter_id); yang kalah cukup membaca laporan yang sudah ada.
     const inserted = await db.query(
       `INSERT INTO comment_reports (comment_id, reporter_id, reason)
        VALUES ($1, $2, $3)

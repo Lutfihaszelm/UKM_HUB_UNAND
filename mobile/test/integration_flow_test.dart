@@ -8,9 +8,6 @@ import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/home/widgets/home_screen.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
-/// Test integrasi: Home (Modul 2) -> tab UKM (Modul 1) dan Home -> Oprec (Modul 3).
-/// Font test (Ahem) jauh lebih lebar dari font asli, jadi peringatan overflow
-/// layout diabaikan di test ini; yang diuji adalah navigasi antarmodul.
 void _ignoreOverflow() {
   final original = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -44,7 +41,7 @@ void main() {
   testWidgets('Tab UKM menampilkan Jelajahi UKM milik Modul 1', (tester) async {
     _ignoreOverflow();
     await tester.pumpWidget(_app());
-    await tester.pump(const Duration(seconds: 3)); // tunggu loading dummy
+    await tester.pump(const Duration(seconds: 3));
 
     await tester.tap(find.byIcon(Icons.apartment_outlined));
     await tester.pumpAndSettle();
@@ -52,7 +49,6 @@ void main() {
     expect(find.text('Jelajahi UKM'), findsOneWidget);
     expect(find.text('Cari Passion Anda Disini'), findsOneWidget);
     expect(find.text('AIESEC'), findsOneWidget);
-    // Kartu oprec Home memuat lewat Fake (latensi 2 detik).
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -86,7 +82,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Formulir Pendaftaran'), findsOneWidget);
 
-    // Detail oprec memeriksa pendaftaran user lewat Fake (latensi 2 detik).
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -116,11 +111,10 @@ void main() {
       expect(Validators.whatsapp(''), 'No. WhatsApp wajib diisi');
       expect(Validators.whatsapp('081234567890'), isNull);
       expect(Validators.whatsapp('+62 812-3456-7890'), isNull);
-      // Batas panjang untuk awalan 08: 10 sampai 13 digit.
-      expect(Validators.whatsapp('0812345678'), isNull); // 10 digit
-      expect(Validators.whatsapp('0812345678901'), isNull); // 13 digit
-      expect(Validators.whatsapp('081234567'), isNotNull); // 9 digit
-      expect(Validators.whatsapp('08123456789012'), isNotNull); // 14 digit
+      expect(Validators.whatsapp('0812345678'), isNull);
+      expect(Validators.whatsapp('0812345678901'), isNull);
+      expect(Validators.whatsapp('081234567'), isNotNull);
+      expect(Validators.whatsapp('08123456789012'), isNotNull);
       expect(
         Validators.whatsapp('0212345678'),
         'Nomor WhatsApp tidak valid (contoh: 081234567890)',

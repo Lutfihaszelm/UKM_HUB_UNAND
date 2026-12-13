@@ -8,9 +8,6 @@ import 'package:ukm_hub/data/services/oprec_database.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 
-/// Repository Modul 3 untuk seluruh aplikasi: server (`/api/v1`) dengan cache
-/// offline SQLite ([CachedOprecRepository]). Test menimpanya dengan
-/// `FakeOprecRepository` lewat `overrideWithValue`.
 final oprecRepositoryProvider = Provider<OprecRepository>(
   (ref) => CachedOprecRepository(
     remote: RemoteOprecRepository(ApiClient()),
@@ -21,8 +18,6 @@ final oprecRepositoryProvider = Provider<OprecRepository>(
   ),
 );
 
-/// Null bila data Modul 3 terakhir berhasil diambil dari server; berisi waktu
-/// data tersimpan bila sedang memakai cache SQLite karena HP offline.
 final oprecOfflineProvider = NotifierProvider<OprecOfflineNotifier, DateTime?>(
   OprecOfflineNotifier.new,
 );
@@ -34,13 +29,11 @@ class OprecOfflineNotifier extends Notifier<DateTime?> {
   void set(DateTime? cachedAt) => state = cachedAt;
 }
 
-/// Oprec yang masih dibuka, untuk kartu di Home.
 final openOprecPostsProvider = FutureProvider.autoDispose<List<OprecPost>>(
     (ref) => ref
         .watch(oprecRepositoryProvider)
         .fetchOprecPosts(status: OprecListStatus.open));
 
-/// Postingan oprec dummy untuk `FakeOprecRepository` (test dan pratinjau).
 final List<OprecPost> kDummyOprecPosts = [
   OprecPost(
     id: 'oprec-aiesec-2026',
@@ -101,7 +94,6 @@ final List<OprecPost> kDummyOprecPosts = [
       'Anggota wajib mengikuti seluruh rangkaian kaderisasi resmi.',
     ],
   ),
-  // Sudah ditutup: contoh untuk filter "Sudah ditutup" di tab Open Recruitment.
   OprecPost(
     id: 'oprec-mapala-2026',
     ukmName: 'MAPALA UNAND',

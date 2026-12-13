@@ -6,17 +6,6 @@ import 'package:ukm_hub/data/services/oprec_database.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 
-/// [OprecRepository] dengan cache offline SQLite di depan server.
-///
-/// - Baca (daftar oprec, detail oprec, Pendaftaran Saya, detail pendaftaran):
-///   selalu coba server dulu. Bila berhasil, hasilnya disimpan ke SQLite.
-///   Bila HP tidak bisa terhubung ([OprecNetworkException]), data tersimpan
-///   yang dipakai; bila belum ada, error aslinya diteruskan.
-/// - Tulis (daftar, ubah, batal): wajib lewat server; hasilnya ikut disimpan.
-///
-/// [onSourceChanged] dipanggil dengan waktu data tersimpan saat sedang
-/// memakai cache, atau null begitu server kembali bisa dihubungi. Layar
-/// memakainya untuk menampilkan banner "data tersimpan".
 class CachedOprecRepository implements OprecRepository {
   CachedOprecRepository({
     required this._remote,
@@ -119,7 +108,6 @@ class CachedOprecRepository implements OprecRepository {
     return registration;
   }
 
-  /// Status baru di cache diperbarui saat layar memuat ulang detailnya.
   @override
   Future<void> cancelRegistration(String id) => _remote.cancelRegistration(id);
 
@@ -128,7 +116,6 @@ class CachedOprecRepository implements OprecRepository {
       ? Future.value()
       : _db.upsertRegistration(owner, registration, now: _clock());
 
-  /// Pola baca: server dulu, simpan; bila offline, pakai cache.
   Future<T> _read<T>({
     required Future<T> Function() fromServer,
     required Future<void> Function(T data) save,
@@ -147,7 +134,6 @@ class CachedOprecRepository implements OprecRepository {
     }
   }
 
-  /// Gangguan pada cache tidak boleh menggagalkan data dari server.
   Future<R?> _safely<R>(Future<R?> Function() action) async {
     try {
       return await action();

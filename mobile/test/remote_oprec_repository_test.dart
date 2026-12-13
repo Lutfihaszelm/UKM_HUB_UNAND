@@ -13,7 +13,6 @@ import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 
-/// Adapter palsu: mencatat request terakhir dan membalas sesuai [handler].
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.handler);
 
@@ -27,7 +26,6 @@ class _FakeAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     last = options;
-    // Habiskan stream supaya FormData benar-benar dibaca seperti di server.
     await requestStream?.drain<void>();
     return handler(options);
   }
@@ -61,7 +59,6 @@ ResponseBody _json(Object payload, {int status = 200}) =>
   );
 }
 
-/// Bentuk Objek Oprec dari `formatOprecItem` di backend.
 Map<String, dynamic> _oprecJson({
   String id = 'p1',
   String closeAt = '2030-02-28T16:59:59.000Z',
@@ -88,7 +85,6 @@ Map<String, dynamic> _oprecJson({
   'my_registration': null,
 };
 
-/// Bentuk Objek Registration dari `fetchRegistrationObject` di backend.
 Map<String, dynamic> _registrationJson({String status = 'menunggu'}) => {
   'id': 'r1',
   'post_id': 'p1',
@@ -258,8 +254,6 @@ void main() {
       },
     );
 
-    // Regresi: unggahan beberapa berkas lewat data seluler bisa lebih dari
-    // 15 detik; dulu terputus dan tampil "Tidak dapat terhubung ke server".
     test('unggahan berkas memakai batas waktu panjang, request biasa tidak',
         () async {
       final (repo, adapter) =

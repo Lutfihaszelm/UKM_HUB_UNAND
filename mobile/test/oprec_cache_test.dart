@@ -91,7 +91,6 @@ final _summary = RegistrationPost(
   closeAt: DateTime.utc(2030, 2, 28),
 );
 
-/// Server palsu yang bisa dibuat offline atau menolak permintaan.
 class _Remote implements OprecRepository {
   List<OprecPost> posts = [];
   List<Registration> registrations = [];
@@ -136,7 +135,6 @@ class _Remote implements OprecRepository {
     String? motivation,
     Map<String, XFile>? files,
   }) => _answer(
-    // Seperti server: hasil PATCH tidak membawa ringkasan postingan.
     () => _reg(id, history: [_history.first]).copyWith(motivation: motivation),
   );
 
@@ -156,7 +154,7 @@ void main() {
       final post = _post('p1', DateTime.utc(2030, 2, 28, 16, 59));
       final map = post.toMap();
       expect(map['close_at'], DateTime.utc(2030, 2, 28, 16, 59).millisecondsSinceEpoch);
-      expect(map['requirements'], isA<String>()); // JSON teks di SQLite
+      expect(map['requirements'], isA<String>());
 
       final back = OprecPost.fromMap(map);
       expect(back.id, post.id);
@@ -208,7 +206,6 @@ void main() {
       expect((await db.getPosts(status: OprecListStatus.closed, now: _now))!
           .data.map((p) => p.id), ['closed']);
 
-      // Oprec yang dihapus admin hilang juga dari cache saat dimuat ulang.
       await db.replacePosts([], status: OprecListStatus.open, now: _now);
       expect(await db.getPosts(status: OprecListStatus.open, now: _now), isNull);
       expect((await db.getPosts(now: _now))!.data.map((p) => p.id), ['closed']);
@@ -221,14 +218,13 @@ void main() {
         _reg('r1', history: _history, post: _summary),
         now: _now,
       );
-      // Daftar dari server tidak membawa riwayat.
       await db.replaceRegistrations('lutfi', [
         _reg('r1', status: RegistrationStatus.seleksi, post: _summary),
         _reg('r2', submittedAt: DateTime.utc(2026, 12, 12)),
       ], now: _now);
 
       final mine = (await db.getRegistrations('lutfi'))!;
-      expect(mine.data.map((r) => r.id), ['r2', 'r1']); // terbaru dulu
+      expect(mine.data.map((r) => r.id), ['r2', 'r1']);
       expect(mine.cachedAt, _now.toLocal());
       final r1 = (await db.getRegistration('lutfi', 'r1'))!.data;
       expect(r1.status, RegistrationStatus.seleksi);
@@ -285,7 +281,6 @@ void main() {
       expect(reg.id, 'r1');
       expect(sources.last, _now.toLocal());
 
-      // Server kembali bisa dihubungi: banner hilang.
       remote.offline = false;
       await repo.fetchOprecPosts(status: OprecListStatus.open);
       expect(sources.last, isNull);
@@ -348,10 +343,6 @@ void main() {
     });
   });
 
-  // Perilaku SQLite sudah diuji di atas. Di sini hanya sambungan ke layar:
-  // repository melapor "sedang memakai cache" -> banner tampil. Repository
-  // tiruan dipakai karena koneksi SQLite asli tidak cocok dengan jam palsu
-  // widget test.
   group('Tab 3 dengan cache', () {
     setUp(() {
       final view = TestWidgetsFlutterBinding.ensureInitialized()
@@ -411,8 +402,6 @@ void main() {
   });
 }
 
-/// Meniru [CachedOprecRepository] untuk test layar: [cachedAt] null berarti
-/// data dari server; [noCache] berarti offline tanpa data tersimpan.
 class _BannerRepo implements OprecRepository {
   _BannerRepo({this.cachedAt, this.noCache = false, required this.onSourceChanged});
 
@@ -422,8 +411,6 @@ class _BannerRepo implements OprecRepository {
 
   @override
   Future<List<OprecPost>> fetchOprecPosts({OprecListStatus? status}) async {
-    // Seperti repository asli: melapor setelah menunggu server, bukan
-    // langsung saat provider sedang dibangun.
     await Future<void>.value();
     if (noCache) {
       throw const OprecNetworkException(

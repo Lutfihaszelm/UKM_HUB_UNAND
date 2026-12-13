@@ -333,7 +333,6 @@ void main() {
       final repo = RemoteNotificationRepository(client);
       final presented = <NotificationItem>[];
 
-      // Siklus 1 (baru login): rekam anchor server_time saja.
       final firstCount = await NotificationPollingService.instance.pollOnce(
         repository: repo,
         localPresenter: (item) async => presented.add(item),
@@ -345,8 +344,6 @@ void main() {
         '2026-04-01T10:00:00.000Z',
       );
 
-      // Siklus 2 (30 detik kemudian): ambil sejak server_time dikurangi jendela
-      // tumpang tindih 1 menit, lalu tampilkan popup.
       final secondCount = await NotificationPollingService.instance.pollOnce(
         repository: repo,
         localPresenter: (item) async => presented.add(item),
@@ -360,8 +357,6 @@ void main() {
         '2026-04-01T10:00:30.000Z',
       );
 
-      // Siklus 3: jendela tumpang tindih mengembalikan notif-new-1 lagi,
-      // tetapi id-nya sudah tersimpan sehingga tidak muncul popup kedua.
       final thirdCount = await NotificationPollingService.instance.pollOnce(
         repository: repo,
         localPresenter: (item) async => presented.add(item),

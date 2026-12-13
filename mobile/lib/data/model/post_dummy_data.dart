@@ -1,9 +1,5 @@
 import 'package:ukm_hub/domain/models/post.dart';
 
-/// Dummy 12 postingan UKM untuk Modul 1.
-///
-/// Bentuk field mengikuti objek Post di kontrak API. Saat backend siap,
-/// `FakePostRepository` tinggal diganti implementasi HTTP tanpa mengubah UI.
 final List<Post> kDummyPostList = [
   Post(
     id: 'post-01',
