@@ -756,30 +756,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         top: 10,
                         right: 10,
                         child: Container(
-                          width: 32,
-                          height: 32,
+                          width: 34,
+                          height: 34,
                           decoration: BoxDecoration(
-                            color: Colors.black,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.5),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              width: 1,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.25),
-                                blurRadius: 4,
+                                color: Colors.black.withValues(alpha: 0.22),
+                                blurRadius: 5,
                                 offset: const Offset(0, 2),
                               ),
                             ],
                           ),
-                          child: ClipOval(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(7),
                             child: Padding(
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(3),
                               child: AppImage(
                                 path: post.author.logoUrl,
                                 fit: BoxFit.contain,
                                 fallback: const Icon(
                                   Icons.groups_rounded,
-                                  color: Colors.white,
-                                  size: 16,
+                                  color: Color(0xFF0A4D3C),
+                                  size: 18,
                                 ),
                               ),
                             ),
