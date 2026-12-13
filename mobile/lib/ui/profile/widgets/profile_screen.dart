@@ -1,12 +1,15 @@
-import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:ukm_hub/config/auth_providers.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
+import 'package:ukm_hub/ui/core/themes/app_colors.dart';
+import 'package:ukm_hub/ui/core/widgets/app_image.dart';
+import 'package:ukm_hub/ui/profile/view_models/profile_photo_view_model.dart';
 
 /// Halaman Profile (Profile Screen) untuk aplikasi "UKM Hub Unand".
 ///
@@ -15,8 +18,9 @@ import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
 /// - Efek glassmorphic menggunakan BackdropFilter blur, border putih bercahaya, dan gradasi transparan.
 /// - Bottom sheet hijau (#2C6E49) yang terletak di bawah kartu kaca.
 /// - Parameter dinamis [isCurrentUser] untuk membedakan Profil Pribadi & Profil Orang Lain.
-/// - Fitur fungsional: Ganti foto, Edit Profil lengkap (Nama, Tanggal/Tempat Lahir, Alamat, Bio).
-class ProfileScreen extends StatefulWidget {
+/// - Fitur fungsional: Ganti/hapus foto (tersimpan di server lewat
+///   [ProfilePhotoViewModel]), Edit Profil lengkap (Nama, Tanggal/Tempat Lahir, Alamat, Bio).
+class ProfileScreen extends ConsumerStatefulWidget {
   final bool isCurrentUser;
   final bool showBottomNav;
   final bool showBackButton;
@@ -31,10 +35,10 @@ class ProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   // Warna Utama & Tema
   static const Color primaryGreen = Color(0xFF2C6E49);
   static const Color ukmBlueColor = Color(0xFF027FF3);
@@ -49,7 +53,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late String _tempatLahir;
   late String _alamat;
   late String _bio;
-  late String _profileImagePath;
 
   bool _isPickingImage = false;
 
@@ -73,7 +76,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _bio = widget.isCurrentUser
         ? _storage.profileBio
         : 'Sebenarnya Ku ingin mengungkapkan rasa tapi mengapa';
-    _profileImagePath = _storage.profileImagePath;
   }
 
   // ── Pilih Foto Profil dari Galeri atau Kamera ──────────────────────────────
@@ -88,39 +90,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
         imageQuality: 85,
         maxWidth: 1200,
       );
-      if (file != null && mounted) {
-        await _storage.setProfileImagePath(file.path);
-        setState(() {
-          _profileImagePath = file.path;
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Foto profil berhasil diperbarui!'),
-              backgroundColor: primaryGreen,
-              duration: Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memuat foto: $e'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (file == null || !mounted) return;
+      // Kamera/galeri selesai; selanjutnya indikator mengikuti ViewModel.
+      setState(() => _isPickingImage = false);
+      final error = await ref
+          .read(profilePhotoViewModelProvider.notifier)
+          .upload(file);
+      _showPhotoResult(error, success: 'Foto profil berhasil diperbarui!');
+    } catch (error, stack) {
+      debugPrint('[ProfilePhoto] Gagal memilih foto: $error\n$stack');
+      _showPhotoResult('Gagal membuka foto. Coba lagi.', success: '');
     } finally {
       if (mounted) setState(() => _isPickingImage = false);
     }
   }
 
+  Future<void> _removePhoto() async {
+    final error = await ref
+        .read(profilePhotoViewModelProvider.notifier)
+        .remove();
+    _showPhotoResult(error, success: 'Foto profil dihapus.');
+  }
+
+  void _showPhotoResult(String? error, {required String success}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? success),
+        backgroundColor: error == null ? primaryGreen : AppColors.error,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   // ── Tampilkan bottom sheet pilihan sumber foto ─────────────────────────────
   void _showPhotoSourcePicker() {
+    final hasPhoto = ref.read(currentUserProvider)?.avatarUrl != null;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -171,6 +177,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _pickImage(ImageSource.camera);
                     },
                   ),
+                  if (hasPhoto)
+                    _buildPhotoSourceOption(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Hapus',
+                      color: AppColors.error,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _removePhoto();
+                      },
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -185,6 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    Color color = primaryGreen,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -197,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: const Color(0xFFEDF7F1),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Icon(icon, color: primaryGreen, size: 32),
+            child: Icon(icon, color: color, size: 32),
           ),
           const SizedBox(height: 8),
           Text(
@@ -213,72 +230,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // ── Membangun widget foto profil (asset atau file) ─────────────────────────
+  // ── Membangun widget foto profil (URL dari server, atau inisial) ──────────
   Widget _buildProfilePhoto(double height) {
-    final isAsset = _profileImagePath.startsWith('assets/');
+    // Profil orang lain belum punya data dari server; tampil inisial.
+    final avatarUrl = widget.isCurrentUser
+        ? ref.watch(currentUserProvider)?.avatarUrl
+        : null;
 
-    Widget photoWidget;
-    if (isAsset) {
-      photoWidget = Image.asset(
-        _profileImagePath,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) => _buildInitialsPhoto(),
-      );
-    } else {
-      photoWidget = Image.file(
-        File(_profileImagePath),
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) => _buildInitialsPhoto(),
-      );
-    }
-
-    return Stack(
-      children: [
-        SizedBox(
-          height: height,
-          width: double.infinity,
-          child: photoWidget,
-        ),
-        // Tombol kamera overlay (hanya untuk profil pribadi)
-        if (widget.isCurrentUser)
-          Positioned(
-            bottom: 12,
-            right: 16,
-            child: GestureDetector(
-              onTap: _showPhotoSourcePicker,
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: primaryGreen,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: _isPickingImage
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.camera_alt_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-              ),
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: avatarUrl == null
+          ? _buildInitialsPhoto()
+          : AppImage(
+              path: avatarUrl,
+              alignment: Alignment.topCenter,
+              fallback: _buildInitialsPhoto(),
             ),
+    );
+  }
+
+  // ── Tombol ganti foto (hanya profil pribadi) ────────────────────────────────
+  // Diletakkan di lapisan paling atas, di kanan atas foto. Dulu di kanan bawah
+  // foto, tetapi di layar 393 x 852 tertutup kotak bio sehingga tidak bisa
+  // diketuk.
+  Widget _buildChangePhotoButton() {
+    final busy = _isPickingImage || ref.watch(profilePhotoViewModelProvider);
+    return Semantics(
+      button: true,
+      label: 'Ubah foto profil',
+      child: GestureDetector(
+        onTap: busy ? null : _showPhotoSourcePicker,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: primaryGreen,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-      ],
+          child: busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(
+                  Icons.camera_alt_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+        ),
+      ),
     );
   }
 
@@ -411,6 +422,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+
+          // 4. Tombol ganti foto, di atas semua lapisan agar selalu bisa diketuk.
+          if (widget.isCurrentUser)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+              right: 16,
+              child: _buildChangePhotoButton(),
+            ),
         ],
       ),
       // ─── Bottom Navigation Bar dengan Indikator Aktif pada Profil ───

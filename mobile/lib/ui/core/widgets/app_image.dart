@@ -12,11 +12,13 @@ class AppImage extends StatelessWidget {
     super.key,
     required this.path,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.fallback,
   });
 
   final String? path;
   final BoxFit fit;
+  final Alignment alignment;
   final Widget? fallback;
 
   @override
@@ -30,6 +32,7 @@ class AppImage extends StatelessWidget {
       return Image.network(
         source,
         fit: fit,
+        alignment: alignment,
         errorBuilder: (context, error, stackTrace) =>
             fallback ?? const SizedBox.shrink(),
       );
@@ -38,6 +41,7 @@ class AppImage extends StatelessWidget {
     return Image.asset(
       source,
       fit: fit,
+      alignment: alignment,
       errorBuilder: (context, error, stackTrace) =>
           fallback ?? const SizedBox.shrink(),
     );

@@ -19,7 +19,7 @@ Nov 5, 2026 · diperbarui Nov 6, 2026 dan Des 13, 2026 (FCM) · @Lutfi
 - Satu jenis akun untuk semua pengguna. Hak mengelola UKM ditentukan oleh tabel kepengurusan `ukm_admins`, sesuai komentar di model `User` pada kode. Satu akun khusus (`is_superadmin`) boleh membuat UKM.
 - Oprec (6 Nov 2026): pendaftar mengisi nomor WhatsApp di form; berkas yang diminta ditentukan admin per oprec sebagai slot (mis. Pas Foto, KTM, CV), satu berkas per slot; syarat pendaftaran dan syarat dan ketentuan disimpan sebagai daftar poin.
 
-**Cakupan:** 17 tabel, 31 endpoint untuk aplikasi mobile, dan 15 endpoint untuk website admin. Spesifikasi detail Modul 3 (pendaftaran oprec) ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; bila ada perbedaan, dokumen ini yang berlaku.
+**Cakupan:** 17 tabel, 33 endpoint untuk aplikasi mobile, dan 15 endpoint untuk website admin. Spesifikasi detail Modul 3 (pendaftaran oprec) ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; bila ada perbedaan, dokumen ini yang berlaku.
 
 **Prioritas** dipakai di tabel endpoint agar backend dibangun berurutan:
 
@@ -163,6 +163,7 @@ CREATE TABLE users (
   email         varchar(150) NOT NULL,
   no_hp         varchar(20) NOT NULL,
   password_hash varchar(255) NOT NULL,
+  avatar_url    varchar(500),            -- foto profil; NULL = belum ada foto
   is_superadmin boolean NOT NULL DEFAULT false,
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
@@ -378,7 +379,7 @@ Aplikasi mobile dan website admin memakai satu base URL, satu format respons, da
 | Paginasi | `?page=1&limit=20` (bawaan 20, maksimal 50) |
 | Respons error | `{"error": {"code": "...", "message": "...", "fields": {...}}}`. `message` berbahasa Indonesia dan aman ditampilkan langsung; `fields` hanya untuk 422 |
 | Idempotensi | `PUT` dan `DELETE` untuk like dan follow aman dipanggil berulang; hasil akhir sama, kode tetap 200 |
-| Berkas | URL berkas publik berupa URL lengkap (logo, banner, lampiran, poster). Berkas pendaftaran tidak publik dan hanya lewat endpoint unduh. Batas ukuran (usulan): berkas pendaftaran 2 MB per berkas, logo, banner, dan poster 5 MB, lampiran postingan 10 MB per berkas. Satu pendaftaran membawa satu berkas per slot, jadi batas body request server minimal 2 MB × jumlah slot terbanyak ditambah sedikit ruang (mis. 12 MB untuk 5 slot) |
+| Berkas | URL berkas publik berupa URL lengkap (logo, banner, lampiran, poster). Berkas pendaftaran tidak publik dan hanya lewat endpoint unduh. Batas ukuran (usulan): berkas pendaftaran 2 MB per berkas, foto profil 2 MB, logo, banner, dan poster 5 MB, lampiran postingan 10 MB per berkas. Satu pendaftaran membawa satu berkas per slot, jadi batas body request server minimal 2 MB × jumlah slot terbanyak ditambah sedikit ruang (mis. 12 MB untuk 5 slot) |
 | Timeout klien | 15 detik |
 
 ### Objek User
@@ -392,10 +393,13 @@ Dikembalikan oleh `POST /auth/login` (di dalam `user`) dan `GET /me`. `managed_u
   "nim": "2411520000",
   "email": "mahasiswa@example.com",
   "no_hp": "081200000000",
+  "avatar_url": "https://contoh.server/uploads/public/avatars/1765601234-ab12cd-foto.jpg",
   "is_superadmin": false,
   "managed_ukm": [{ "id": "d4f1...", "name": "UKM Neo Telemetri" }]
 }
 ```
+
+`avatar_url` berisi URL lengkap foto profil, atau `null` bila user belum memasang foto (klien menampilkan inisial nama). Diubah lewat endpoint 3a dan 3b.
 
 `nama` dan `no_hp` sengaja sama dengan `User.fromJson` yang sudah ada di kode. User tidak punya `prodi`: program studi hanya diisi pada form pendaftaran oprec dan disimpan di `oprec_registrations.prodi`. Nomor WhatsApp pendaftar juga diisi di form dan disimpan di `oprec_registrations.whatsapp`, terpisah dari `no_hp` akun.
 
@@ -539,14 +543,14 @@ Objek Registration (pendaftaran oprec) tidak diulang di sini; bentuknya ada di d
 | 409 | REGISTRATION_LOCKED | Edit atau batal saat status bukan `menunggu` | Pendaftaran tidak bisa diubah karena sudah diproses. |
 | 409 | INVALID_TRANSITION | Admin memakai perpindahan status yang tidak diizinkan | Perubahan status tidak valid. |
 | 409 | SLOT_HAS_FILES | Admin menghapus slot berkas oprec, atau mengubah `accept`-nya, padahal sudah ada berkas pendaftar di slot itu | Slot berkas tidak bisa diubah karena sudah ada pendaftar yang mengunggah. |
-| 413 | FILE_TOO_LARGE | Berkas melebihi batas endpoint-nya. Server mengisi `{batas}` sesuai jenis berkas: 2 untuk berkas pendaftaran (per berkas), 5 untuk logo, banner, dan poster, 10 untuk lampiran postingan | Ukuran berkas maksimal {batas} MB. (pendaftaran oprec: "Ukuran berkas maksimal 2 MB.") |
+| 413 | FILE_TOO_LARGE | Berkas melebihi batas endpoint-nya. Server mengisi `{batas}` sesuai jenis berkas: 2 untuk berkas pendaftaran (per berkas) dan foto profil, 5 untuk logo, banner, dan poster, 10 untuk lampiran postingan | Ukuran berkas maksimal {batas} MB. (pendaftaran oprec: "Ukuran berkas maksimal 2 MB.") |
 | 415 | UNSUPPORTED_FILE_TYPE | Jenis berkas tidak diizinkan, termasuk berkas pendaftaran yang tidak sesuai `accept` slotnya | Jenis berkas tidak sesuai dengan yang diminta. |
 | 422 | VALIDATION_ERROR | Field tidak lolos validasi; untuk pendaftaran oprec juga slot wajib yang kosong atau slot yang bukan milik oprec itu | Data belum valid. |
 | 500 | INTERNAL_ERROR | Kesalahan server | Terjadi kesalahan di server. Coba lagi nanti. |
 
 ## API contract: daftar endpoint
 
-Total 46 endpoint: 31 untuk aplikasi mobile dan 15 untuk website admin. Berbagi (share) postingan tidak butuh endpoint karena dilakukan di klien dengan `share_plus`.
+Total 48 endpoint: 33 untuk aplikasi mobile dan 15 untuk website admin. Berbagi (share) postingan tidak butuh endpoint karena dilakukan di klien dengan `share_plus`.
 
 ### Endpoint aplikasi mobile
 
@@ -557,6 +561,8 @@ Total 46 endpoint: 31 untuk aplikasi mobile dan 15 untuk website admin. Berbagi 
 | 1 | `POST /auth/register` | Buat akun mahasiswa | P2 |
 | 2 | `POST /auth/login` | Masuk dengan email atau NIM dan kata sandi | P1 |
 | 3 | `GET /me` | Profil pengguna yang sedang masuk | P1 |
+| 3a | `PUT /me/avatar` | Ganti foto profil (`multipart`) | P2 |
+| 3b | `DELETE /me/avatar` | Hapus foto profil | P3 |
 
 **Modul 1: Direktori dan feed UKM**
 
@@ -634,7 +640,7 @@ Pengurus UKM baru ditambahkan lewat seed atau SQL langsung (baris `ukm_admins`);
 
 Hanya endpoint yang butuh penjelasan di luar tabel sebelumnya. Nomor mengikuti tabel daftar endpoint.
 
-### Autentikasi (1, 2, 3)
+### Autentikasi (1, 2, 3, 3a, 3b)
 
 `POST /auth/register`: body JSON `nama` (3 sampai 100 karakter), `nim` (10 digit), `email`, `no_hp` (9 sampai 15 digit), `password` (minimal 8 karakter). Sukses `201` dengan isi yang sama seperti login. Error: 409 `EMAIL_TAKEN` atau `NIM_TAKEN`, 422.
 
@@ -650,12 +656,16 @@ Hanya endpoint yang butuh penjelasan di luar tabel sebelumnya. Nomor mengikuti t
     "token": "eyJhbGciOi...",
     "token_type": "Bearer",
     "expires_in": 604800,
-    "user": { "id": "0b6f...", "nama": "Nama Mahasiswa", "nim": "2411520000", "email": "mahasiswa@example.com", "no_hp": "081200000000", "is_superadmin": false, "managed_ukm": [] }
+    "user": { "id": "0b6f...", "nama": "Nama Mahasiswa", "nim": "2411520000", "email": "mahasiswa@example.com", "no_hp": "081200000000", "avatar_url": null, "is_superadmin": false, "managed_ukm": [] }
   }
 }
 ```
 
 Error: 401 `INVALID_CREDENTIALS`, 422. `GET /me` mengembalikan objek `user` saja.
+
+`PUT /me/avatar`: `multipart/form-data` dengan satu berkas di field `avatar` (JPG, PNG, atau WebP, maks 2 MB). Berkas disimpan di folder publik `uploads/public/avatars/`, dan foto lama dihapus dari disk. Sukses `200` dengan Objek User terbaru (`data`). Error: 401, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE` ("Foto profil harus JPG, PNG, atau WebP."), 422 bila field `avatar` kosong (`fields.avatar`), 400 bila nama field salah.
+
+`DELETE /me/avatar`: menghapus foto, `avatar_url` menjadi `null`. Sukses `200` dengan Objek User terbaru; aman dipanggil berulang.
 
 ### Modul 1 (4 sampai 9)
 
