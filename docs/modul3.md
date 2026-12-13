@@ -2,7 +2,7 @@
 
 Nov 5, 2026 · diperbarui Nov 6, 2026 · @Lutfi
 
-Spesifikasi seluruh modul (ERD, DDL, dan 44 endpoint untuk aplikasi mobile dan website admin) ada di dokumen UKM Hub Unand: ERD & API Contract (Seluruh Modul). Bila ada perbedaan dengan dokumen ini, dokumen seluruh modul yang berlaku. Perubahan 6 Nov 2026 di bawah sudah dimasukkan ke kedua dokumen.
+Spesifikasi seluruh modul (ERD, DDL, dan 46 endpoint untuk aplikasi mobile dan website admin) ada di dokumen UKM Hub Unand: ERD & API Contract (Seluruh Modul). Bila ada perbedaan dengan dokumen ini, dokumen seluruh modul yang berlaku. Perubahan 6 Nov 2026 di bawah sudah dimasukkan ke kedua dokumen.
 
 ## Perubahan 6 Nov 2026
 
@@ -40,7 +40,7 @@ Pilih **A**. Pilih B hanya bila dosen menyetujui. Pakai C hanya sebagai cadangan
 1. Backend dibangun oleh partner (Express); website admin dibuat sendiri. Spesifikasi untuk partner ada di dokumen seluruh modul.
 2. API dibuat sendiri oleh tim (opsi A), bukan disediakan dosen.
 3. Supabase tidak dipakai.
-4. Notifikasi: FCM tidak dipakai; diputuskan memakai foreground service dengan polling (lihat bagian Integrasi ke Flutter).
+4. Notifikasi: lewat Firebase Cloud Messaging (diubah 13 Des 2026); polling tetap ada sampai FCM terbukti (lihat bagian Integrasi ke Flutter).
 
 ## Desain database
 
@@ -590,12 +590,13 @@ Hal di desain yang belum cocok dengan kontrak atau belum ada (perlu diperbarui d
 6. Notifikasi (lihat di bawah).
 7. Tambah test untuk pemetaan JSON dan pemetaan error; test integrasi yang ada tetap memakai repository palsu.
 
-### Notifikasi tanpa Firebase
+### Notifikasi (FCM)
 
 Aturan 3f mewajibkan notifikasi di tiap modul, dan FR-13 menyebut perubahan status pendaftaran. Rencana bawaan:
 
-- Keputusan: foreground service di Android memanggil `GET /notifications?since=...` setiap 30 detik, termasuk saat aplikasi tertutup. Notifikasi baru ditampilkan lewat `flutter_local_notifications` dan menambah badge di tab Aktivitas (tab ke-3 bottom nav; isinya masih menunggu keputusan, lihat daftar di akhir dokumen).
-- Service menampilkan satu notifikasi tetap di status bar, butuh izin notifikasi (Android 13 ke atas), dan bisa dimatikan sistem pada beberapa merek HP; untuk demo matikan optimasi baterai. Target NFR-06 (satu menit) terpenuhi. Syarat Android dan cara kerja lengkap ada di bagian Notifikasi dokumen seluruh modul.
+- Keputusan 13 Des 2026: notifikasi dikirim lewat FCM, sesuai Praktikum 3. Rincian ada di bagian Notifikasi dokumen seluruh modul. Modul 3 menangani tipe `registration_status`, yang membuka detail pendaftaran.
+- Sementara, sampai FCM terbukti di HP: foreground service di Android memanggil `GET /notifications?since=...` setiap 30 detik, termasuk saat aplikasi tertutup. Notifikasi baru ditampilkan lewat `flutter_local_notifications` dan menambah badge di tab Aktivitas (tab ke-3 bottom nav; isinya masih menunggu keputusan, lihat daftar di akhir dokumen).
+- Service menampilkan satu notifikasi tetap di status bar, butuh izin notifikasi (Android 13 ke atas), dan bisa dimatikan sistem pada beberapa merek HP; untuk demo matikan optimasi baterai. Target NFR-06 (satu menit) terpenuhi. Syarat Android ada di bagian Notifikasi dokumen seluruh modul.
 
 ### Catatan pengembangan
 
@@ -626,7 +627,7 @@ Tahap 1 sampai 3 memenuhi CRUD lengkap, notifikasi, dan fitur perangkat (file pi
 - [x] Backend dibangun oleh partner dengan Express; website admin dibuat sendiri. Spesifikasi untuk partner ada di dokumen seluruh modul.
 - [x] API dibuat sendiri oleh tim (opsi A), bukan disediakan dosen.
 - [x] Supabase tidak dipakai.
-- [x] FCM tidak dipakai; notifikasi memakai foreground service.
+- [x] Notifikasi lewat FCM (13 Des 2026, menggantikan keputusan polling); polling dilepas setelah FCM terbukti.
 - [x] `GET /oprec` dipertahankan, dan `GET /posts` juga mengembalikan data oprec (dokumen seluruh modul).
 - [x] Edit dan batal pendaftaran hanya saat status `menunggu` (diputuskan).
 - [x] Nomor WhatsApp disimpan per pendaftaran di kolom `whatsapp` (diputuskan 6 Nov 2026).
