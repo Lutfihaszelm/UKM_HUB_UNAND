@@ -33,6 +33,14 @@ class AppColors {
   static const Color oprecFileCard = Color(0xFFF7F6F2); // kartu slot berkas
   static const Color oprecCameraButton = Color(0xFFC5D5CA);
 
+  // Warna status pendaftaran (chip dan garis waktu Pendaftaran Saya)
+  static const Color statusMenunggu = Color(0xFFD97706);
+  static const Color statusSeleksi = Color(0xFF3B5BDB);
+  static const Color statusWawancara = Color(0xFF7C3AED);
+  static const Color statusDiterima = Color(0xFF2C6E49);
+  static const Color statusDitolak = Color(0xFFDC2626);
+  static const Color statusDibatalkan = Color(0xFF64748B);
+
   // Text
   static const Color textPrimary = Color(0xFF0F172A); // Deep slate / charcoal
   static const Color textSecondary = Color(0xFF475569); // Slate grey
