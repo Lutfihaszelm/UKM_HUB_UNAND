@@ -65,5 +65,28 @@ class OprecPost {
     this.terms = const [],
   });
 
+  /// Objek Oprec dari `GET /oprec` dan `GET /oprec/{post_id}`.
+  ///
+  /// `logo_url` dan `poster_url` dari server berupa URL; [logoUKM] dan
+  /// [posterAsset] menampung path aset (data dummy) maupun URL, dan keduanya
+  /// ditampilkan lewat `AppImage`.
+  factory OprecPost.fromJson(Map<String, dynamic> json) {
+    final ukm = json['ukm'] as Map<String, dynamic>;
+    return OprecPost(
+      id: json['id'] as String,
+      ukmName: ukm['name'] as String,
+      logoUKM: ukm['logo_url'] as String?,
+      posterAsset: json['poster_url'] as String?,
+      title: json['title'] as String,
+      description: json['description'] as String? ?? '',
+      closeDate: DateTime.parse(json['close_at'] as String).toLocal(),
+      requirements: (json['requirements'] as List? ?? const []).cast<String>(),
+      requiredFiles: (json['required_files'] as List? ?? const [])
+          .map((e) => RequiredFile.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      terms: (json['terms'] as List? ?? const []).cast<String>(),
+    );
+  }
+
   bool get isClosed => DateTime.now().isAfter(closeDate);
 }
