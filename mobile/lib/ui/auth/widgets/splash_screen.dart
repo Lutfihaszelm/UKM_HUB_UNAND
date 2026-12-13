@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import 'package:ukm_hub/data/services/push_service.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
@@ -38,6 +39,7 @@ class _SplashScreenState extends State<SplashScreen>
         if (hasActiveSession) {
           unawaited(AuthController.onSessionStarted?.call() ?? Future.value());
           Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+          unawaited(PushService.instance.openInitialMessage());
         } else {
           Navigator.of(context).pushReplacementNamed(AppRoutes.login);
         }

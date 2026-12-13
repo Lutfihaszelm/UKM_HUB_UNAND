@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/services/notification_polling_service.dart';
+import 'package:ukm_hub/data/services/push_service.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
 import 'package:ukm_hub/ui/core/themes/app_theme.dart';
@@ -31,8 +34,14 @@ class _UkmHubAppState extends ConsumerState<UkmHubApp> {
       }
     };
 
-    AuthController.onSessionStarted = () => polling.start();
-    AuthController.onSessionEnded = () => polling.stop();
+    AuthController.onSessionStarted = () async {
+      await polling.start();
+      unawaited(PushService.instance.start()); // tidak menahan proses login
+    };
+    AuthController.onSessionEnded = () async {
+      await PushService.instance.stop();
+      await polling.stop();
+    };
 
     // Token ditolak server (mis. JWT lewat 7 hari): keluar dan kembali ke Login.
     ApiClient.onSessionExpired = (message) async {
