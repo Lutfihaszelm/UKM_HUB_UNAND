@@ -1,13 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/domain/models/oprec_post.dart';
-import 'package:ukm_hub/data/repositories/fake_oprec_repository.dart';
+import 'package:ukm_hub/data/repositories/remote_oprec_repository.dart';
+import 'package:ukm_hub/data/services/api_client.dart';
 import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 
 /// Satu instance repository untuk seluruh aplikasi, supaya data pendaftaran
 /// tidak hilang saat pindah halaman. Nanti cukup ganti ke repository API.
 final oprecRepositoryProvider = Provider<OprecRepository>(
-    (ref) => FakeOprecRepository(posts: kDummyOprecPosts));
+    (ref) => RemoteOprecRepository(ApiClient()));
+
+/// Oprec yang masih dibuka, untuk kartu di Home.
+final openOprecPostsProvider = FutureProvider.autoDispose<List<OprecPost>>(
+    (ref) => ref
+        .watch(oprecRepositoryProvider)
+        .fetchOprecPosts(status: OprecListStatus.open));
 
 /// Postingan oprec dummy (sementara, sebelum terhubung ke API backend admin).
 final List<OprecPost> kDummyOprecPosts = [

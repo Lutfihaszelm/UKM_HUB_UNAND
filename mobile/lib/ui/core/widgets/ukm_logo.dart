@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 
 /// Logo UKM berbentuk lingkaran, dengan placeholder jika logo kosong/gagal dimuat.
 /// Sebelumnya kode ini diduplikasi di OprecDetailScreen dan OprecFormScreen.
@@ -23,11 +24,7 @@ class UkmLogo extends StatelessWidget {
         height: size,
         child: assetPath == null
             ? placeholder
-            : Image.asset(
-                assetPath!,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => placeholder,
-              ),
+            : AppImage(path: assetPath, fallback: placeholder),
       ),
     );
   }
