@@ -244,7 +244,44 @@ function uploadAdminPostFiles(req, res, next) {
   });
 }
 
+/**
+ * Middleware unggah foto profil pengguna (Publik, satu gambar, maks 2 MB).
+ * Field multipart: `avatar`.
+ */
+const AVATAR_MAX_MB = 2;
+
+const avatarStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    const dest = path.join(env.uploadsPublicDir, 'avatars');
+    ensureDir(dest);
+    cb(null, dest);
+  },
+  filename: (_req, file, cb) => {
+    cb(null, safeFileName(file.originalname));
+  },
+});
+
+const avatarMulter = multer({
+  storage: avatarStorage,
+  limits: { fileSize: AVATAR_MAX_MB * 1024 * 1024, files: 1 },
+}).single('avatar');
+
+function uploadAvatar(req, res, next) {
+  req.uploadLimitMb = AVATAR_MAX_MB;
+  avatarMulter(req, res, (err) => {
+    if (err) return next(err);
+    if (req.file && !isImageFile(req.file)) {
+      cleanupUploadedFiles([req.file]);
+      return next(
+        Errors.unsupportedFileType('Foto profil harus JPG, PNG, atau WebP.')
+      );
+    }
+    return next();
+  });
+}
+
 module.exports = {
+  uploadAvatar,
   uploadOprecFiles,
   uploadAdminUkmFiles,
   uploadAdminPostFiles,

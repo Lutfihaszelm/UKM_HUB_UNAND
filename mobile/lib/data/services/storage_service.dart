@@ -22,7 +22,6 @@ class StorageService {
   static const _kNotifShownIds = 'notif_shown_ids';
 
   // ─── Profile persistence keys ─────────────────────────────────────────────
-  static const _kProfileImage = 'profile_image_path';
   static const _kProfileBio = 'profile_bio';
   static const _kProfileBirthDate = 'profile_birth_date';
   static const _kProfileBirthPlace = 'profile_birth_place';
@@ -146,13 +145,6 @@ class StorageService {
   }
 
   // ─── Profile Getters & Setters ───────────────────────────────────────────
-  String get profileImagePath =>
-      _prefs?.getString(_kProfileImage) ?? 'assets/images/lutfi_profile.jpg';
-  Future<void> setProfileImagePath(String path) async {
-    final prefs = await _ensurePrefs();
-    await prefs.setString(_kProfileImage, path);
-  }
-
   String get profileBio => _prefs?.getString(_kProfileBio) ?? '';
   Future<void> setProfileBio(String bio) async {
     final prefs = await _ensurePrefs();

@@ -18,6 +18,7 @@ CREATE TABLE users (
   email         varchar(150) NOT NULL,
   no_hp         varchar(20) NOT NULL,
   password_hash varchar(255) NOT NULL,
+  avatar_url    varchar(500),
   is_superadmin boolean NOT NULL DEFAULT false,
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()

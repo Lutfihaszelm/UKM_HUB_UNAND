@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ukm_hub/config/auth_providers.dart';
 import 'package:ukm_hub/config/modul1_providers.dart';
 import 'package:ukm_hub/data/repositories/comment_repository.dart';
 import 'package:ukm_hub/data/repositories/post_repository.dart';
@@ -605,8 +606,8 @@ class _CommentBottomInputBarState extends ConsumerState<CommentBottomInputBar> {
 
   Widget _buildUserAvatar() {
     try {
-      final imagePath = StorageService.instance.profileImagePath.trim();
-      if (imagePath.isNotEmpty) {
+      // Foto profil dari server (avatar_url); tanpa foto tampil inisial.
+      if (ref.watch(currentUserProvider)?.avatarUrl != null) {
         return const ProfileAvatar(radius: 20);
       }
       final name = StorageService.instance.displayName.trim();
