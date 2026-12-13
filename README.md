@@ -33,7 +33,8 @@ cd mobile
 flutter pub get
 flutter analyze
 flutter test
-flutter run               # emulator Android memakai http://10.0.2.2:3000/api/v1
+flutter run               # Android memakai server bersama di Railway
+# server lokal: tambahkan --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 
 Di HP fisik, arahkan ke IP laptop: `flutter run --dart-define=API_BASE_URL=http://192.168.x.x:3000/api/v1`.

@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// Konfigurasi Base URL REST API (`/api/v1`).
 ///
 /// Secara bawaan otomatis memilih:
-/// - `http://10.0.2.2:3000/api/v1` pada Emulator Android
+/// - server bersama di Railway pada Android (emulator maupun HP)
 /// - `http://localhost:3000/api/v1` pada desktop / pengujian lokal
-/// Dapat ditimpa saat menjalankan aplikasi di HP fisik lewat:
-/// `flutter run --dart-define=API_BASE_URL=http://192.168.1.10:3000/api/v1`
+/// Untuk server lokal, timpa saat menjalankan, mis. dari emulator:
+/// `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1`
 class ApiConfig {
   ApiConfig._();
 
@@ -16,7 +16,7 @@ class ApiConfig {
   static String get baseUrl {
     if (_definedBaseUrl.isNotEmpty) return _definedBaseUrl;
     if (!kIsWeb && Platform.isAndroid) {
-      return 'http://10.0.2.2:3000/api/v1';
+      return 'https://ukmhubunand-production.up.railway.app/api/v1';
     }
     return 'http://localhost:3000/api/v1';
   }
