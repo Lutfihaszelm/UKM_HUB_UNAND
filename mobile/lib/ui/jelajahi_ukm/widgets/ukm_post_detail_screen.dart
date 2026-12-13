@@ -9,11 +9,9 @@ import 'package:ukm_hub/domain/models/post.dart';
 import 'package:ukm_hub/utils/formatters.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/post_card.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_logo_view.dart';
+import 'package:ukm_hub/ui/post_detail/widgets/comment_section.dart';
 
-/// Detail postingan versi Modul 1 (read-only).
-///
-/// Like, komentar, dan share tetap milik Modul 2 sehingga layar ini hanya
-/// menampilkan isi, lampiran, dan informasi penulis.
+/// Detail postingan dari server: isi, lampiran, dan komentar (Modul 2).
 class UkmPostDetailScreen extends ConsumerWidget {
   const UkmPostDetailScreen({super.key, required this.post});
 
@@ -192,6 +190,8 @@ class UkmPostDetailScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                   ],
                 ],
+                const SizedBox(height: 16),
+                CommentSection(postId: detail.id),
                 const SizedBox(height: 16),
                 const Divider(height: 1, color: Color(0xFFEFF2F0)),
                 const SizedBox(height: 13),

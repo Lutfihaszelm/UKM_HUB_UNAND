@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/data/repositories/legacy_ukm_repository.dart';
@@ -321,12 +322,19 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          ...kDummyOprecPosts.where((post) => !post.isClosed).map((post) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _OprecCard(post: post),
-            );
-          }),
+          Consumer(
+            builder: (context, ref, _) => Column(
+              children: [
+                for (final post
+                    in ref.watch(openOprecPostsProvider).value ??
+                        const <OprecPost>[])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _OprecCard(post: post),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
