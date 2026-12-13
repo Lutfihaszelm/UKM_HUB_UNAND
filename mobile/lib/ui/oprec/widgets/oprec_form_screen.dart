@@ -267,126 +267,188 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     return Scaffold(
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          onChanged: () => setState(() {}), // rebuild saat validasi berubah
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  icon: const Icon(Icons.chevron_left, size: 32),
-                  tooltip: 'Kembali',
-                  onPressed: () => Navigator.maybePop(context),
-                ),
-              ),
-              Text(
-                _isEdit ? 'Ubah Pendaftaran' : 'Formulir Pendaftaran',
-                textAlign: TextAlign.center,
-                style: textTheme.displaySmall?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _LabeledField(
-                label: 'Nama',
-                child: TextFormField(
-                  controller: _nameController,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: Validators.name,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'Nama lengkap sesuai KTM',
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.oprecFormGradient),
+        child: SafeArea(
+          child: Form(
+            key: _formKey,
+            onChanged: () => setState(() {}), // rebuild saat validasi berubah
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    icon: const Icon(Icons.chevron_left, size: 30),
+                    color: AppColors.textPrimary,
+                    tooltip: 'Kembali',
+                    onPressed: () => Navigator.maybePop(context),
                   ),
                 ),
-              ),
-              _LabeledField(
-                label: 'NIM',
-                child: TextFormField(
-                  controller: _nimController,
-                  keyboardType: TextInputType.number,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: Validators.nim,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh : 2411522010',
+                // Lebar dibatasi supaya judul terpecah dua baris seperti desain.
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Text(
+                      _isEdit ? 'Ubah Pendaftaran' : 'Formulir Pendaftaran',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textOnButton,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              _LabeledField(
-                label: 'Program Studi',
-                child: TextFormField(
-                  controller: _prodiController,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: Validators.prodi,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh : Sistem Informasi',
-                  ),
-                ),
-              ),
-              _LabeledField(
-                label: 'No.WhatsApp',
-                child: TextFormField(
-                  controller: _whatsappController,
-                  keyboardType: TextInputType.phone,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: Validators.whatsapp,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh : 081234567890',
-                  ),
-                ),
-              ),
-              _LabeledField(
-                label: 'Apa Motivasi kamu ingin bergabung?',
-                child: TextFormField(
-                  controller: _motivationController,
-                  minLines: 4,
-                  maxLines: 6,
-                  maxLength: 1000,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: Validators.motivation,
-                  decoration: const InputDecoration(
-                    hintText: 'Ceritakan alasanmu, minimal 20 karakter',
-                  ),
-                ),
-              ),
-              for (final slot in _slots)
+                const SizedBox(height: 16),
                 _LabeledField(
-                  label: slot.isRequired
-                      ? slot.label
-                      : '${slot.label} (opsional)',
-                  child: _buildFileSlot(slot),
-                ),
-              const SizedBox(height: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.actionBlue,
-                  foregroundColor: AppColors.textOnButton,
-                  minimumSize: const Size.fromHeight(52),
-                  shape: const StadiumBorder(),
-                  textStyle: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  label: 'Nama',
+                  child: _whiteField(
+                    controller: _nameController,
+                    validator: Validators.name,
+                    hint: 'Masukkan nama lengkap',
+                    capitalization: TextCapitalization.words,
                   ),
                 ),
-                onPressed: (_isFormValid && !_isSubmitting) ? _submit : null,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : Text(_isEdit ? 'SIMPAN PERUBAHAN' : 'KONFIRMASI'),
-              ),
-            ],
+                _LabeledField(
+                  label: 'NIM',
+                  child: _whiteField(
+                    controller: _nimController,
+                    validator: Validators.nim,
+                    hint: 'Contoh : 2411522010',
+                    keyboard: TextInputType.number,
+                  ),
+                ),
+                // Tidak ada di gambar desain, tetapi wajib menurut kontrak API
+                // (prodi disimpan per pendaftaran).
+                _LabeledField(
+                  label: 'Program Studi',
+                  child: _whiteField(
+                    controller: _prodiController,
+                    validator: Validators.prodi,
+                    hint: 'Contoh : Sistem Informasi',
+                    capitalization: TextCapitalization.words,
+                  ),
+                ),
+                _LabeledField(
+                  label: 'No.WhatsApp',
+                  child: _whiteField(
+                    controller: _whatsappController,
+                    validator: Validators.whatsapp,
+                    hint: 'Contoh : 081234567890',
+                    keyboard: TextInputType.phone,
+                  ),
+                ),
+                _LabeledField(
+                  label: 'Apa Motivasi kamu ingin bergabung?',
+                  child: _whiteField(
+                    controller: _motivationController,
+                    validator: Validators.motivation,
+                    hint: 'Ceritakan alasanmu, minimal 20 karakter',
+                    multiline: true,
+                  ),
+                ),
+                for (final slot in _slots)
+                  _LabeledField(
+                    label: slot.isRequired
+                        ? slot.label
+                        : '${slot.label} (opsional)',
+                    child: _buildFileSlot(slot),
+                  ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.oprecConfirmButton,
+                    foregroundColor: AppColors.textOnButton,
+                    disabledBackgroundColor: AppColors.oprecConfirmButton
+                        .withValues(alpha: 0.45),
+                    disabledForegroundColor: AppColors.textOnButton
+                        .withValues(alpha: 0.75),
+                    minimumSize: const Size.fromHeight(52),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  onPressed: (_isFormValid && !_isSubmitting) ? _submit : null,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.textOnButton,
+                          ),
+                        )
+                      : Text(_isEdit ? 'SIMPAN PERUBAHAN' : 'KONFIRMASI'),
+                ),
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Kotak isian putih bersudut bulat penuh (desain), atau kotak besar untuk
+  /// motivasi. Pesan validasi berwarna terang supaya terbaca di latar hijau.
+  Widget _whiteField({
+    required TextEditingController controller,
+    required String? Function(String?) validator,
+    required String hint,
+    TextInputType? keyboard,
+    TextCapitalization capitalization = TextCapitalization.none,
+    bool multiline = false,
+  }) {
+    final radius = BorderRadius.circular(multiline ? 18 : 30);
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return TextFormField(
+      controller: controller,
+      keyboardType: multiline ? TextInputType.multiline : keyboard,
+      textCapitalization: capitalization,
+      minLines: multiline ? 3 : 1,
+      maxLines: multiline ? 6 : 1,
+      maxLength: multiline ? 1000 : null,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: validator,
+      style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+      cursorColor: AppColors.brandGreen,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(
+          fontSize: 13,
+          color: AppColors.textPlaceholder,
+        ),
+        isDense: true,
+        filled: true,
+        fillColor: AppColors.surfaceCard,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 11,
+        ),
+        border: border(AppColors.borderSubtle),
+        enabledBorder: border(AppColors.borderSubtle),
+        focusedBorder: border(AppColors.textOnButton, 2),
+        errorBorder: border(AppColors.oprecErrorOnGreen, 1.5),
+        focusedErrorBorder: border(AppColors.oprecErrorOnGreen, 2),
+        errorStyle: const TextStyle(
+          color: AppColors.oprecErrorOnGreen,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        errorMaxLines: 2,
+        counterStyle: TextStyle(
+          color: AppColors.textOnButton.withValues(alpha: 0.8),
+          fontSize: 11,
         ),
       ),
     );
@@ -419,7 +481,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
 // Widget-widget kecil penyusun form
 // =====================================================================
 
-/// Label tebal di atas field, sesuai desain.
+/// Label putih tebal di atas field, sesuai desain.
 class _LabeledField extends StatelessWidget {
   final String label;
   final Widget child;
@@ -434,8 +496,11 @@ class _LabeledField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              color: AppColors.textOnButton,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
           child,
@@ -469,43 +534,24 @@ class _FileSlotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final error = errorText ?? picked?.error;
-
-    final status = error != null
-        ? Text(
-            error,
-            style: textTheme.bodySmall?.copyWith(
-              color: colors.error,
-              fontStyle: FontStyle.italic,
-            ),
-          )
-        : Text(
-            picked != null
-                ? 'Siap dikirim'
-                : existingName != null
-                ? 'Sudah terunggah. Pilih lagi untuk mengganti.'
-                : 'Format ${accept.label}, maks 2 MB',
-            style: textTheme.bodySmall?.copyWith(
-              color: picked == null && existingName == null
-                  ? colors.outline
-                  : colors.primary,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w600,
-            ),
-          );
+    final (statusText, statusColor) = error != null
+        ? ('Eror! $error', AppColors.error)
+        : picked != null
+        ? ('Berhasil dilampirkan!', AppColors.brandGreen)
+        : existingName != null
+        ? ('Sudah terunggah. Pilih lagi untuk mengganti.', AppColors.brandGreen)
+        : ('Format ${accept.label}, maks 2 MB', AppColors.textPlaceholder);
 
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.oprecFileCard,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(6),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 4,
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 6,
             offset: const Offset(0, 3),
           ),
         ],
@@ -513,7 +559,7 @@ class _FileSlotCard extends StatelessWidget {
       child: Row(
         children: [
           _Thumbnail(picked: picked),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,12 +568,24 @@ class _FileSlotCard extends StatelessWidget {
                   picked?.file.name ?? existingName ?? 'Belum ada berkas',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
-                status,
+                Text(
+                  statusText,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
+                ),
               ],
             ),
           ),
@@ -546,20 +604,26 @@ class _FileSlotCard extends StatelessWidget {
                 backgroundColor: AppColors.oprecCameraButton,
                 foregroundColor: AppColors.textPrimary,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                minimumSize: const Size(44, 44),
+                minimumSize: const Size(46, 46),
               ),
               onPressed: onCamera,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
           ],
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 44),
+              backgroundColor: AppColors.brandGreen,
+              foregroundColor: AppColors.textOnButton,
+              minimumSize: const Size(0, 46),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
             onPressed: onPickFile,
@@ -579,21 +643,20 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final preview = picked?.preview;
     final icon = picked == null
         ? Icons.insert_drive_file_outlined
         : Icons.picture_as_pdf_outlined;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
-        width: 48,
-        height: 48,
-        color: Colors.white,
+        width: 52,
+        height: 52,
+        color: AppColors.surfaceCard,
         child: preview != null
             ? Image.memory(preview, fit: BoxFit.cover)
-            : Icon(icon, color: colors.outline),
+            : Icon(icon, color: AppColors.iconMuted),
       ),
     );
   }

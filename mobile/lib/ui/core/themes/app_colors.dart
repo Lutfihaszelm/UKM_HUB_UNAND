@@ -32,6 +32,15 @@ class AppColors {
   static const Color actionBlue = Color(0xFF3B5BDB); // KONFIRMASI, DAFTAR SEKARANG
   static const Color oprecFileCard = Color(0xFFF7F6F2); // kartu slot berkas
   static const Color oprecCameraButton = Color(0xFFC5D5CA);
+  static const Color oprecConfirmButton = Color(0xFF000000); // KONFIRMASI form
+  static const Color oprecErrorOnGreen = Color(0xFFFFD4D4); // pesan error di latar hijau
+
+  /// Latar form pendaftaran oprec: hijau tua di kiri atas, lebih terang di kanan bawah.
+  static const LinearGradient oprecFormGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF2C6E49), Color(0xFF2E8556), Color(0xFF34A665)],
+  );
 
   // Warna status pendaftaran (chip dan garis waktu Pendaftaran Saya)
   static const Color statusMenunggu = Color(0xFFD97706);

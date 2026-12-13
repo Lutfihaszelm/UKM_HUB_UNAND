@@ -42,6 +42,7 @@ function preparePublicAssets() {
     ['what next.jpg', 'what-next.jpg'],
     ['karhutla.jpg', 'karhutla.jpg'],
     ['wowok.jpg', 'wowok.jpg'],
+    ['oprec_andalas_sinematografi.jpg', 'oprec_andalas_sinematografi.jpg'],
     ['Poster_JA.jpg', 'Poster_JA.jpg'],
     ['ocneotelemetri.jpeg', 'ocneotelemetri.jpeg'],
     ['ocaiesec.jpeg', 'ocaiesec.jpeg'],
@@ -667,7 +668,7 @@ async function runSeed() {
         uPost(9),
         daysFromNow(-25),
         daysFromNow(-5),
-        '/uploads/public/images/wowok.jpg',
+        '/uploads/public/images/oprec_andalas_sinematografi.jpg',
         ['Mahasiswa aktif Universitas Andalas', 'Menyukai produksi video'],
         ['Wajib mengikuti sesi hunting karya bersama.'],
       ]
@@ -677,14 +678,14 @@ async function runSeed() {
     const slots = [
       // Slot AIESEC
       [uSlot(1), uPost(13), 'Pas Foto', 'image', true, 0],
-      [uSlot(2), uPost(13), 'KTM', 'image', true, 1],
+      [uSlot(2), uPost(13), 'KTM', 'pdf', true, 1],
       [uSlot(3), uPost(13), 'CV', 'pdf', true, 2],
       // Slot Neo Telemetri
-      [uSlot(4), uPost(2), 'KTM', 'image', true, 0],
+      [uSlot(4), uPost(2), 'KTM', 'pdf', true, 0],
       [uSlot(5), uPost(2), 'CV atau Portofolio', 'any', true, 1],
       [uSlot(6), uPost(2), 'Dokumen Tambahan', 'pdf', false, 2],
       // Slot Andalas Sinematografi (closed)
-      [uSlot(7), uPost(9), 'KTM', 'image', true, 0],
+      [uSlot(7), uPost(9), 'KTM', 'pdf', true, 0],
     ];
     for (const slot of slots) {
       await client.query(
