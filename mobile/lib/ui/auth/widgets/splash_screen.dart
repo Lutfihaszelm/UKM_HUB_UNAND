@@ -78,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     children: const [
                       TextSpan(
-                        text: 'MYPKM',
+                        text: 'UKMHUB',
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                       TextSpan(
@@ -110,7 +110,17 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.school_rounded, size: 14, color: AppColors.primaryGreenDark),
+                      Image.asset(
+                        'assets/images/logounand.png',
+                        width: 18,
+                        height: 18,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.school_rounded,
+                          size: 14,
+                          color: AppColors.primaryGreenDark,
+                        ),
+                      ),
                       const SizedBox(width: 6),
                       Text('Universitas Andalas', style: AppTextStyles.badge),
                     ],
@@ -136,7 +146,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'v1.0.0 • Made for Student Pulse',
+                  'Made by Dull Boys Mobile Zhangg Zharrowww',
                   style: AppTextStyles.caption.copyWith(color: AppColors.textPlaceholder),
                   textAlign: TextAlign.center,
                 ),

@@ -83,10 +83,14 @@ class FollowBookmarkButton extends ConsumerWidget {
           icon: Icon(
             following ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
           ),
-          iconSize: 24,
+          iconSize: 22,
           color: following ? const Color(0xFF1E5B3A) : const Color(0xFF1B2430),
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+          constraints: const BoxConstraints.tightFor(width: 26, height: 26),
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
         ),
       ),
     );
