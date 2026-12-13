@@ -13,6 +13,6 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
     expect(find.text('Login MyPKM'), findsOneWidget);
-    expect(find.text('Email Mahasiswa'), findsOneWidget);
+    expect(find.text('Email/NIM'), findsOneWidget);
   });
 }
