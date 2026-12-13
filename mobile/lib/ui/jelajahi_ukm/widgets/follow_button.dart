@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/view_models/follow_provider.dart';
 
 enum FollowButtonVariant { list, detail }
@@ -8,8 +9,8 @@ enum FollowButtonVariant { list, detail }
 /// Tombol Ikuti/Diikuti yang terhubung ke [followedUkmIdsProvider].
 ///
 /// [FollowButtonVariant.list] dipakai di kartu daftar UKM (hijau),
-/// [FollowButtonVariant.detail] dipakai di halaman profil (hitam seperti
-/// desain terbaru).
+/// [FollowButtonVariant.detail] dipakai di halaman profil: hitam saat
+/// "Follow", lalu abu-abu pudar saat sudah "Following".
 /// Tombol bookmark pada kartu daftar UKM.
 ///
 /// Mengikuti desain Figma: ikon bookmark di kanan atas kartu. Status follow
@@ -117,11 +118,11 @@ class FollowButton extends ConsumerWidget {
 
     final isDetail = variant == FollowButtonVariant.detail;
     final backgroundColor = isDetail
-        ? const Color(0xFF111111)
+        ? (following ? AppColors.borderSubtle : const Color(0xFF111111))
         : (following ? const Color(0xFFEAF3EE) : const Color(0xFF2C6E49));
-    final foregroundColor = following && !isDetail
-        ? const Color(0xFF2C6E49)
-        : Colors.white;
+    final foregroundColor = isDetail
+        ? (following ? AppColors.textSecondary : Colors.white)
+        : (following ? const Color(0xFF2C6E49) : Colors.white);
     final label = isDetail
         ? (following ? 'Following' : 'Follow')
         : (following ? 'Diikuti' : 'Ikuti');

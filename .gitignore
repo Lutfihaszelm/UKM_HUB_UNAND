@@ -28,3 +28,6 @@ serviceAccountKey*.json
 README(JGN DIPUSH)/
 # Slide kuliah/praktikum (materi kuliah, bukan bagian proyek)
 docs/*.pptx
+
+# Desain UI (png) dibagikan lewat jalur tim, bukan disimpan di repo.
+design/
