@@ -31,12 +31,12 @@ void main() {
       return container.read(filteredUkmListProvider).value!;
     }
 
-    test('default query is empty and shows all 20 UKM', () async {
+    test('default query is empty and shows all 21 UKM', () async {
       final query = container.read(searchQueryProvider);
       final list = await loadList();
 
       expect(query, '');
-      expect(list.length, 20);
+      expect(list.length, 21);
       expect(list, kDummyUkmList);
     });
 
@@ -45,7 +45,7 @@ void main() {
       container.read(searchQueryProvider.notifier).update('   ');
       final list = container.read(filteredUkmListProvider).value!;
 
-      expect(list.length, 20);
+      expect(list.length, 21);
     });
 
     test('case-insensitive search filters correctly', () async {
@@ -95,7 +95,7 @@ void main() {
       expect(container.read(filteredUkmListProvider).value!.length, 1);
 
       container.read(searchQueryProvider.notifier).update('');
-      expect(container.read(filteredUkmListProvider).value!.length, 20);
+      expect(container.read(filteredUkmListProvider).value!.length, 21);
     });
 
     test('query with surrounding whitespace is trimmed', () async {
@@ -112,8 +112,9 @@ void main() {
       container.read(searchQueryProvider.notifier).update('andalas');
       final list = container.read(filteredUkmListProvider).value!;
 
-      expect(list.length, 3);
+      expect(list.length, 4);
       expect(list.map((u) => u.name).toList(), [
+        'BEM KM UNAND',
         'UKPM Genta Andalas',
         'Andalas Sinematografi',
         'ADS (Andalas Debating Society)',
@@ -131,13 +132,13 @@ void main() {
       expect(list.first.name, 'Neo Telemetri');
 
       container.read(ukmCategoryFilterProvider.notifier).clear();
-      expect(container.read(filteredUkmListProvider).value!.length, 20);
+      expect(container.read(filteredUkmListProvider).value!.length, 21);
     });
 
     test(
-      'dataset contains exactly 20 UKM with valid descriptions and colors',
+      'dataset contains exactly 21 UKM with valid descriptions and colors',
       () {
-        expect(kDummyUkmList.length, 20);
+        expect(kDummyUkmList.length, 21);
         for (final ukm in kDummyUkmList) {
           expect(ukm.id.isNotEmpty, true);
           expect(ukm.name.isNotEmpty, true);

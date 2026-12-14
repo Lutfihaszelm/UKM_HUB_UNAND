@@ -202,8 +202,9 @@ void main() {
 
       final repo = RemoteUkmRepository(client);
       final ukms = await repo.fetchUkms();
-      expect(ukms, hasLength(1));
+      expect(ukms, hasLength(2));
       expect(ukms.first.name, 'Neo Telemetri');
+      expect(ukms.last.name, 'BEM KM UNAND');
       expect(ukms.first.category, isNotNull);
       expect(ukms.first.logoUrl, contains('/uploads/public/images/neo_logo.png'));
 
