@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/data/services/api_client.dart';
-import 'package:ukm_hub/data/services/notification_polling_service.dart';
+import 'package:ukm_hub/data/services/notification_service.dart';
 import 'package:ukm_hub/data/services/push_service.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/auth/view_models/auth_controller.dart';
@@ -26,21 +26,21 @@ class _UkmHubAppState extends ConsumerState<UkmHubApp> {
   @override
   void initState() {
     super.initState();
-    final polling = NotificationPollingService.instance;
-    polling.navigatorKey = appNavigatorKey;
-    polling.onNotificationsUpdated = () {
+    final notifications = NotificationService.instance;
+    notifications.navigatorKey = appNavigatorKey;
+    notifications.onNotificationsUpdated = () {
       if (mounted) {
         ref.invalidate(notificationListProvider);
       }
     };
 
     AuthController.onSessionStarted = () async {
-      await polling.start();
+      await notifications.startSession();
       unawaited(PushService.instance.start());
     };
     AuthController.onSessionEnded = () async {
       await PushService.instance.stop();
-      await polling.stop();
+      notifications.endSession();
     };
 
     ApiClient.onSessionExpired = (message) async {

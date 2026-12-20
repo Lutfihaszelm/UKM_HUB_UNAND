@@ -11,7 +11,7 @@ import 'package:ukm_hub/data/repositories/notification_repository.dart';
 import 'package:ukm_hub/data/repositories/post_repository.dart';
 import 'package:ukm_hub/data/repositories/ukm_repository.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
-import 'package:ukm_hub/data/services/notification_polling_service.dart';
+import 'package:ukm_hub/data/services/notification_service.dart';
 import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/utils/validators.dart';
@@ -62,7 +62,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await StorageService.instance.init();
-    await NotificationPollingService.instance.stop();
+    NotificationService.instance.endSession();
   });
 
   group('Validators Login & Registrasi', () {
@@ -284,8 +284,8 @@ void main() {
     });
   });
 
-  group('NotificationPollingService (Polling 30 Detik Tanpa FCM)', () {
-    test('siklus pertama menyimpan server_time tanpa popup, siklus kedua menampilkan notifikasi baru', () async {
+  group('NotificationService (pesan FCM saat aplikasi terbuka)', () {
+    test('panggilan pertama menyimpan server_time tanpa popup, panggilan kedua menampilkan notifikasi baru', () async {
       var callNumber = 0;
       String? secondCallSinceParam;
 
@@ -334,7 +334,7 @@ void main() {
       final repo = RemoteNotificationRepository(client);
       final presented = <NotificationItem>[];
 
-      final firstCount = await NotificationPollingService.instance.pollOnce(
+      final firstCount = await NotificationService.instance.showNew(
         repository: repo,
         localPresenter: (item) async => presented.add(item),
       );
@@ -345,7 +345,7 @@ void main() {
         '2026-04-01T10:00:00.000Z',
       );
 
-      final secondCount = await NotificationPollingService.instance.pollOnce(
+      final secondCount = await NotificationService.instance.showNew(
         repository: repo,
         localPresenter: (item) async => presented.add(item),
       );
@@ -358,7 +358,7 @@ void main() {
         '2026-04-01T10:00:30.000Z',
       );
 
-      final thirdCount = await NotificationPollingService.instance.pollOnce(
+      final thirdCount = await NotificationService.instance.showNew(
         repository: repo,
         localPresenter: (item) async => presented.add(item),
       );
@@ -368,6 +368,66 @@ void main() {
         StorageService.instance.shownNotificationIds,
         contains('notif-new-1'),
       );
+    });
+
+    test('saat login, notifikasi yang sudah dikirim FCM tidak ditampilkan lagi', () async {
+      await StorageService.instance.setLastNotificationServerTime(
+        '2026-04-01T08:00:00.000Z',
+      );
+      final sinceParams = <String?>[];
+      var callNumber = 0;
+
+      final client = _buildMockClient((options) {
+        callNumber++;
+        sinceParams.add(options.queryParameters['since']?.toString());
+        final items = [
+          {
+            'id': 'notif-fcm',
+            'type': 'registration_status',
+            'title': 'Status pendaftaran berubah',
+            'body': 'Sudah tampil lewat FCM saat aplikasi ditutup',
+            'ref_id': 'reg-1',
+            'is_read': false,
+            'created_at': '2026-04-01T09:30:00Z',
+          },
+          if (callNumber > 1)
+            {
+              'id': 'notif-baru',
+              'type': 'comment_reply',
+              'title': 'Balasan komentar',
+              'body': 'Datang saat aplikasi terbuka',
+              'post_id': 'p-1',
+              'is_read': false,
+              'created_at': '2026-04-01T10:00:10Z',
+            },
+        ];
+        return _jsonResponse({
+          'data': items,
+          'meta': {
+            'unread_count': items.length,
+            'server_time': callNumber == 1
+                ? '2026-04-01T10:00:00.000Z'
+                : '2026-04-01T10:00:20.000Z',
+          },
+        });
+      }, tokenReader: () => 'jwt-token');
+
+      final repo = RemoteNotificationRepository(client);
+      final presented = <NotificationItem>[];
+
+      await NotificationService.instance.markExistingAsShown(repo);
+      expect(sinceParams.first, isNull);
+      expect(
+        StorageService.instance.lastNotificationServerTime,
+        '2026-04-01T10:00:00.000Z',
+      );
+
+      final count = await NotificationService.instance.showNew(
+        repository: repo,
+        localPresenter: (item) async => presented.add(item),
+      );
+      expect(count, 1);
+      expect(presented.map((item) => item.id), ['notif-baru']);
     });
   });
 
