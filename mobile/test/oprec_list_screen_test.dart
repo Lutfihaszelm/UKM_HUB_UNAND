@@ -182,4 +182,27 @@ void main() {
     ).first);
     expect(capsule.width, lessThanOrEqualTo(393 * 0.4));
   });
+
+  testWidgets('Kartu oprec milik UKM yang dikelola menampilkan LIHAT DETAIL',
+      (tester) async {
+    _ignoreOverflow();
+    final organizerPost = OprecPost(
+      id: 'aiesec',
+      ukmName: 'AIESEC',
+      logoUKM: null,
+      title: 'Oprec AIESEC',
+      description: 'Organisasi kepemudaan internasional.',
+      closeDate: DateTime(2030, 8, 17),
+      isOrganizer: true,
+    );
+    await tester.pumpWidget(_app(FakeOprecRepository(
+      latency: Duration.zero,
+      posts: [organizerPost],
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('AIESEC'), findsOneWidget);
+    expect(find.text('DAFTAR'), findsNothing);
+    expect(find.text('LIHAT DETAIL'), findsOneWidget);
+  });
 }

@@ -102,12 +102,14 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
     if (_hasActiveRegistration) {
       return 'Sudah Mendaftar · ${_registration!.status.label}';
     }
+    if (widget.post.isOrganizer) return 'Kamu Pengurus UKM Ini';
     if (widget.post.isClosed) return 'Pendaftaran Ditutup';
     return 'Daftar Sekarang';
   }
 
   VoidCallback? get _buttonAction {
     if (_hasActiveRegistration) return _openMyRegistration;
+    if (widget.post.isOrganizer) return null;
     if (widget.post.isClosed) return null;
     return _openForm;
   }

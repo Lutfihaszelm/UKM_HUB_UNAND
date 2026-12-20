@@ -175,6 +175,15 @@ void main() {
       expect(post.isClosed, isFalse);
     });
 
+    test('is_organizer dibaca dari server dan tidak ikut cache SQLite', () {
+      expect(OprecPost.fromJson(_oprecJson()).isOrganizer, isFalse);
+      final organizer =
+          OprecPost.fromJson(_oprecJson()..['is_organizer'] = true);
+      expect(organizer.isOrganizer, isTrue);
+      expect(organizer.toMap().containsKey('is_organizer'), isFalse);
+      expect(OprecPost.fromMap(organizer.toMap()).isOrganizer, isFalse);
+    });
+
     test('field opsional kosong tidak membuat gagal', () {
       final json = _oprecJson()
         ..['description'] = null

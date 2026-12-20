@@ -37,7 +37,7 @@ const VALID_REG_STATUSES = new Set([
   'dibatalkan',
 ]);
 
-function formatOprecItem(req, postRow, oprecDetail) {
+function formatOprecItem(req, postRow, oprecDetail, isOrganizer = false) {
   return {
     id: postRow.id,
     title: postRow.title,
@@ -55,6 +55,7 @@ function formatOprecItem(req, postRow, oprecDetail) {
     terms: oprecDetail ? oprecDetail.terms : [],
     required_files: oprecDetail ? oprecDetail.required_files : [],
     is_closed: oprecDetail ? oprecDetail.is_closed : false,
+    is_organizer: Boolean(isOrganizer),
     my_registration: oprecDetail ? oprecDetail.my_registration : null,
   };
 }
@@ -189,6 +190,25 @@ async function fetchRegistrationObject(
   return obj;
 }
 
+async function isOrganizerOf(user, ukmId, client = db) {
+  if (user.is_superadmin) return true;
+  const res = await client.query(
+    'SELECT 1 FROM ukm_admins WHERE user_id = $1 AND ukm_id = $2',
+    [user.id, ukmId]
+  );
+  return res.rowCount > 0;
+}
+
+async function managedUkmIds(user) {
+  if (user.is_superadmin) return null;
+  const res = await db.query('SELECT ukm_id FROM ukm_admins WHERE user_id = $1', [
+    user.id,
+  ]);
+  return new Set(res.rows.map((r) => r.ukm_id));
+}
+
+const managesUkm = (managed, ukmId) => managed === null || managed.has(ukmId);
+
 function parseSlotUploads(uploadedFiles = [], slotMap) {
   const bySlotId = new Map();
   const invalidFields = {};
@@ -297,9 +317,15 @@ router.get(
 
     const postIds = listRes.rows.map((r) => r.id);
     const oprecMap = await buildOprecMap(req, postIds, req.user.id);
+    const managed = await managedUkmIds(req.user);
 
     const items = listRes.rows.map((row) =>
-      formatOprecItem(req, row, oprecMap.get(row.id))
+      formatOprecItem(
+        req,
+        row,
+        oprecMap.get(row.id),
+        managesUkm(managed, row.ukm_id)
+      )
     );
 
     return sendList(res, items, { page, limit, total });
@@ -334,7 +360,8 @@ router.get(
     const item = formatOprecItem(
       req,
       postRes.rows[0],
-      oprecMap.get(postId)
+      oprecMap.get(postId),
+      await isOrganizerOf(req.user, postRes.rows[0].ukm_id)
     );
     return sendData(res, item);
   })
@@ -354,6 +381,7 @@ router.post(
       const oprecRes = await db.query(
         `SELECT
            p.id,
+           p.ukm_id,
            (now() > d.close_at) AS is_closed,
            (now() < d.open_at) AS not_open_yet
          FROM posts p
@@ -362,6 +390,9 @@ router.post(
         [postId]
       );
       if (oprecRes.rowCount === 0) throw Errors.notFound();
+      if (await isOrganizerOf(req.user, oprecRes.rows[0].ukm_id)) {
+        throw Errors.alreadyOrganizer();
+      }
       if (oprecRes.rows[0].is_closed) throw Errors.oprecClosed();
       if (oprecRes.rows[0].not_open_yet) {
         throw Errors.oprecClosed('Pendaftaran belum dibuka.');

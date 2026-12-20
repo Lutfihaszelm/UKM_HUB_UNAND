@@ -111,4 +111,31 @@ void main() {
         find.ancestor(of: find.text('KONFIRMASI'), matching: find.byType(FilledButton)));
     expect(button.onPressed, isNull);
   });
+
+  testWidgets('Pengurus UKM melihat keterangan, bukan tombol Daftar',
+      (tester) async {
+    _ignoreOverflow();
+    final organizerPost = OprecPost(
+      id: _post.id,
+      ukmName: _post.ukmName,
+      logoUKM: null,
+      title: _post.title,
+      description: _post.description,
+      closeDate: _post.closeDate,
+      requiredFiles: _post.requiredFiles,
+      isOrganizer: true,
+    );
+    await tester.pumpWidget(_wrap(OprecDetailScreen(
+      post: organizerPost,
+      repository: FakeOprecRepository(latency: Duration.zero),
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DAFTAR SEKARANG'), findsNothing);
+    final button = tester.widget<FilledButton>(find.ancestor(
+      of: find.text('KAMU PENGURUS UKM INI'),
+      matching: find.byType(FilledButton),
+    ));
+    expect(button.onPressed, isNull);
+  });
 }

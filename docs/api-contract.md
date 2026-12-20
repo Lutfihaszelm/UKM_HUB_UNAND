@@ -139,6 +139,7 @@ Diagram 3: satu pendaftaran menghubungkan satu mahasiswa dengan satu postingan o
 2. `like_count`, `comment_count`, dan `follower_count` dihitung dari tabelnya saat data dibaca, tidak disimpan sebagai kolom. Tambahkan kolom cache hanya bila terbukti lambat.
 3. Komentar: `parent_id` menunjuk komentar induk (utas), `reply_to_id` menunjuk komentar yang dibalas langsung (untuk tampilan "@nama"). Menghapus komentar induk ikut menghapus semua balasannya; menghapus sebuah balasan hanya menghapus balasan itu.
 4. Komentar dari pengurus UKM tampil atas nama UKM (`is_organizer`). Ini ditentukan saat dibaca dari `ukm_admins`, tidak disimpan di komentar.
+4a. Pengurus UKM dan superadmin tidak boleh mendaftar ke oprec UKM yang ia kelola (keputusan 14 Des 2026). Diperiksa dari `ukm_admins` saat mendaftar, sebelum pemeriksaan tanggal tutup.
 5. Berkas (logo, banner, lampiran, berkas pendaftaran) disimpan di storage server; database hanya menyimpan nama, ukuran, tipe, dan URL atau path. Berkas pendaftaran disimpan satu baris per berkas di `oprec_registration_files`.
 6. Semua id bertipe `uuid`, semua waktu `timestamptz` (UTC). Email disimpan huruf kecil dan unik.
 7. Enum: `post_category`, `attachment_type` (image, video, document), `registration_status` (menunggu, seleksi, wawancara, diterima, ditolak, dibatalkan), `file_accept` (image, pdf, any: jenis berkas yang diterima satu slot oprec), `notification_type` (new_post, comment_reply, registration_status).
@@ -539,6 +540,7 @@ Objek Registration (pendaftaran oprec) tidak diulang di sini; bentuknya ada di d
 | 409 | EMAIL_TAKEN | Email sudah terdaftar | Email sudah terdaftar. |
 | 409 | NIM_TAKEN | NIM sudah terdaftar | NIM sudah terdaftar. |
 | 409 | ALREADY_REGISTERED | Sudah punya pendaftaran aktif di oprec itu | Kamu sudah mendaftar di open recruitment ini. |
+| 409 | ALREADY_ORGANIZER | Pengurus UKM (tercatat di `ukm_admins`) atau superadmin mendaftar ke oprec UKM yang ia kelola | Kamu pengurus UKM ini, jadi tidak perlu mendaftar. |
 | 409 | OPREC_CLOSED | Mendaftar, mengubah, atau membatalkan pendaftaran setelah `close_at` | Pendaftaran sudah ditutup. |
 | 409 | REGISTRATION_LOCKED | Edit atau batal saat status bukan `menunggu` | Pendaftaran tidak bisa diubah karena sudah diproses. |
 | 409 | INVALID_TRANSITION | Admin memakai perpindahan status yang tidak diizinkan | Perubahan status tidak valid. |
@@ -695,6 +697,8 @@ Error: 401, 422 bila `nama` kosong atau di luar batas panjang (`fields.nama`: "N
 ### Modul 3 (19 sampai 26)
 
 Request, respons, aturan validasi, dan contoh error endpoint 19 sampai 26 ada di dokumen Modul 3 Open Recruitment: API Contract & Database Design; kontraknya sama persis dengan yang di sini. Field form pendaftaran: `full_name`, `nim`, `prodi`, `whatsapp`, `motivation`, dan satu field berkas `files[<required_file_id>]` untuk tiap slot (wajib untuk slot `is_required`, maksimal 2 MB, jenis sesuai `accept`). `PATCH` hanya mengganti berkas di slot yang dikirim. Endpoint 19 dan 20 mengirim `requirements`, `terms`, dan `required_files` (urut `sort_order`). Perpindahan status yang diizinkan admin: menunggu ke seleksi; seleksi ke wawancara atau ditolak; wawancara ke diterima atau ditolak.
+
+`GET /oprec` dan `GET /oprec/{post_id}` mengirim `is_organizer` (boolean) di tiap oprec: `true` bila user yang login adalah pengurus UKM pemilik oprec itu atau superadmin. Aplikasi memakainya untuk mengganti tombol Daftar dengan keterangan "Kamu pengurus UKM ini". `POST /oprec/{post_id}/registrations` dari akun seperti itu ditolak `409 ALREADY_ORGANIZER`, diperiksa setelah oprec ditemukan dan sebelum `OPREC_CLOSED`.
 
 ### Notifikasi (27, 28, 29)
 

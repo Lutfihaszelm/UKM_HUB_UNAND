@@ -56,6 +56,7 @@ class OprecPost {
   final List<String> requirements;
   final List<RequiredFile> requiredFiles;
   final List<String> terms;
+  final bool isOrganizer;
 
   const OprecPost({
     required this.id,
@@ -68,6 +69,7 @@ class OprecPost {
     this.requirements = const [],
     this.requiredFiles = const [],
     this.terms = const [],
+    this.isOrganizer = false,
   });
 
   factory OprecPost.fromJson(Map<String, dynamic> json) {
@@ -85,6 +87,7 @@ class OprecPost {
           .map((e) => RequiredFile.fromJson(e as Map<String, dynamic>))
           .toList(),
       terms: (json['terms'] as List? ?? const []).cast<String>(),
+      isOrganizer: json['is_organizer'] as bool? ?? false,
     );
   }
 

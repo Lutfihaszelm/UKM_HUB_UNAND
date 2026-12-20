@@ -128,6 +128,27 @@ void main() {
           _throwsMessage('Pendaftaran sudah ditutup.'));
     });
 
+    test('pengurus UKM ditolak mendaftar, sebelum cek tanggal tutup',
+        () async {
+      OprecPost asOrganizer(OprecPost p) => OprecPost(
+            id: p.id,
+            ukmName: p.ukmName,
+            logoUKM: null,
+            title: p.title,
+            description: p.description,
+            closeDate: p.closeDate,
+            requiredFiles: p.requiredFiles,
+            isOrganizer: true,
+          );
+      final repo = _repo();
+      const message = 'Kamu pengurus UKM ini, jadi tidak perlu mendaftar.';
+
+      expect(_submit(repo, post: asOrganizer(_openPost)), _throwsMessage(message));
+      expect(
+          _submit(repo, post: asOrganizer(_closedPost)), _throwsMessage(message));
+      expect(await repo.fetchMyRegistrations(), isEmpty);
+    });
+
     test('edit saat menunggu hanya mengganti field dan slot yang diisi',
         () async {
       final repo = _repo();

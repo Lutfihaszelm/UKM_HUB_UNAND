@@ -25,7 +25,8 @@ Data utama disimpan di server (PostgreSQL). Firebase hanya dipakai untuk notifik
 | `mobile/` | Aplikasi untuk mahasiswa | Flutter, Riverpod, Dio, sqflite, firebase_messaging |
 | `backend/` | REST API `/api/v1` untuk mobile dan website admin | Node.js, Express, PostgreSQL, firebase-admin |
 | `admin-web/` | Website pengurus UKM (belum dibuat) | React |
-| `docs/` | PRD, kontrak API dan database (`api-contract.md`, acuan utama), detail Modul 3 (`modul3.md`) | |
+| `docs/` | PRD, kontrak API dan database (`api-contract.md`, acuan utama), detail Modul 3 (`modul3.md`), panduan demo (`panduan-demo.md`) | |
+| `tools/` | Skrip bantu, mis. mengubah status pendaftaran sebagai pengurus untuk demo notifikasi | PowerShell |
 
 Ketiga proyek hanya berkomunikasi lewat API di `docs/api-contract.md`. Bila kontrak berubah, perbarui dokumen dan semua sisi yang terdampak dalam satu pull request.
 

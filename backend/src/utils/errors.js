@@ -34,6 +34,10 @@ const Errors = {
     message = 'Kamu sudah mendaftar di open recruitment ini.'
   ) => new AppError(409, 'ALREADY_REGISTERED', message),
 
+  alreadyOrganizer: (
+    message = 'Kamu pengurus UKM ini, jadi tidak perlu mendaftar.'
+  ) => new AppError(409, 'ALREADY_ORGANIZER', message),
+
   oprecClosed: (message = 'Pendaftaran sudah ditutup.') =>
     new AppError(409, 'OPREC_CLOSED', message),
 
