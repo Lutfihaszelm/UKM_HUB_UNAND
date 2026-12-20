@@ -270,7 +270,7 @@ void main() {
       final repo = _repo();
       await tester.runAsync(() => _register(repo));
       await tester.pumpWidget(
-        _app(repo, OprecDetailScreen(post: _post, repository: repo)),
+        _app(repo, OprecDetailScreen(post: _post)),
       );
       await tester.pumpAndSettle();
 

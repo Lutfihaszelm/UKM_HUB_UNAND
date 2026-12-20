@@ -1,13 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ukm_hub/ui/core/widgets/app_image.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
-import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
 import 'package:ukm_hub/ui/core/widgets/app_card.dart';
+import 'package:ukm_hub/ui/oprec/view_models/oprec_detail_view_model.dart';
 import 'package:ukm_hub/ui/oprec/widgets/oprec_form_screen.dart';
 
 const _namaBulan = [
@@ -20,58 +21,31 @@ String _formatDate(DateTime d) {
   return '${local.day} ${_namaBulan[local.month - 1]} ${local.year}';
 }
 
-class OprecDetailScreen extends StatefulWidget {
+class OprecDetailScreen extends ConsumerStatefulWidget {
   final OprecPost post;
-  final OprecRepository repository;
 
-  const OprecDetailScreen({
-    super.key,
-    required this.post,
-    required this.repository,
-  });
+  const OprecDetailScreen({super.key, required this.post});
 
   @override
-  State<OprecDetailScreen> createState() => _OprecDetailScreenState();
+  ConsumerState<OprecDetailScreen> createState() => _OprecDetailScreenState();
 }
 
-class _OprecDetailScreenState extends State<OprecDetailScreen> {
+class _OprecDetailScreenState extends ConsumerState<OprecDetailScreen> {
   static const _sheetMin = 0.42;
   static const _sheetMax = 0.92;
 
-  Registration? _registration;
   double _sheetExtent = _sheetMin;
 
-  bool get _hasActiveRegistration =>
-      _registration != null &&
-      _registration!.status != RegistrationStatus.dibatalkan;
+  OprecDetailViewModel get _viewModel =>
+      ref.read(oprecDetailProvider(widget.post.id).notifier);
 
-  @override
-  void initState() {
-    super.initState();
-    _loadMyRegistration();
-  }
-
-  Future<void> _loadMyRegistration() async {
-    try {
-      final mine = await widget.repository.fetchMyRegistrations();
-      final active = mine.where(
-        (r) =>
-            r.postId == widget.post.id &&
-            r.status != RegistrationStatus.dibatalkan,
-      );
-      if (!mounted) return;
-      setState(() => _registration = active.isEmpty ? null : active.first);
-    } catch (_) {
-    }
-  }
-
-  Future<void> _openMyRegistration() async {
+  Future<void> _openMyRegistration(String registrationId) async {
     await Navigator.pushNamed(
       context,
       AppRoutes.registrationDetail,
-      arguments: _registration!.id,
+      arguments: registrationId,
     );
-    if (mounted) await _loadMyRegistration();
+    if (mounted) await _viewModel.refresh();
   }
 
   Future<void> _openForm() async {
@@ -81,42 +55,37 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
       MaterialPageRoute(
         builder: (context) => Theme(
           data: theme,
-          child: OprecFormScreen(
-            post: widget.post,
-            repository: widget.repository,
-          ),
+          child: OprecFormScreen(post: widget.post),
         ),
       ),
     );
 
     if (result == null || !mounted) return;
 
-    setState(() => _registration = result);
+    _viewModel.registered(result);
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('Pendaftaran terkirim!')));
   }
 
-  String get _buttonLabel {
-    if (_hasActiveRegistration) {
-      return 'Sudah Mendaftar · ${_registration!.status.label}';
+  (String, VoidCallback?) _button(Registration? registration) {
+    if (registration != null) {
+      return (
+        'Sudah Mendaftar · ${registration.status.label}',
+        () => _openMyRegistration(registration.id),
+      );
     }
-    if (widget.post.isOrganizer) return 'Kamu Pengurus UKM Ini';
-    if (widget.post.isClosed) return 'Pendaftaran Ditutup';
-    return 'Daftar Sekarang';
-  }
-
-  VoidCallback? get _buttonAction {
-    if (_hasActiveRegistration) return _openMyRegistration;
-    if (widget.post.isOrganizer) return null;
-    if (widget.post.isClosed) return null;
-    return _openForm;
+    if (widget.post.isOrganizer) return ('Kamu Pengurus UKM Ini', null);
+    if (widget.post.isClosed) return ('Pendaftaran Ditutup', null);
+    return ('Daftar Sekarang', _openForm);
   }
 
   @override
   Widget build(BuildContext context) {
     final post = widget.post;
+    final registration = ref.watch(oprecDetailProvider(post.id)).value;
+    final (buttonLabel, buttonAction) = _button(registration);
     final screenHeight = MediaQuery.sizeOf(context).height;
     final pulled = ((_sheetExtent - _sheetMin) / (_sheetMax - _sheetMin)).clamp(
       0.0,
@@ -148,8 +117,8 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
                 scrollController: scrollController,
                 children: [
                   _OprecHeader(post: post),
-                  if (_registration != null)
-                    _RegistrationCard(registration: _registration!),
+                  if (registration != null)
+                    _RegistrationCard(registration: registration),
                   if (post.requirements.isNotEmpty)
                     _BulletCard(
                       title: 'Syarat Pendaftaran',
@@ -180,8 +149,8 @@ class _OprecDetailScreenState extends State<OprecDetailScreen> {
         ],
       ),
       bottomNavigationBar: _BottomActionBar(
-        label: _buttonLabel,
-        onPressed: _buttonAction,
+        label: buttonLabel,
+        onPressed: buttonAction,
       ),
     );
   }

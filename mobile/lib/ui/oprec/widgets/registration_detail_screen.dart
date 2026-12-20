@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
@@ -101,11 +100,7 @@ class _RegistrationDetailScreenState
       MaterialPageRoute(
         builder: (_) => Theme(
           data: theme,
-          child: OprecFormScreen(
-            post: post,
-            repository: ref.read(oprecRepositoryProvider),
-            initial: registration,
-          ),
+          child: OprecFormScreen(post: post, initial: registration),
         ),
       ),
     );
