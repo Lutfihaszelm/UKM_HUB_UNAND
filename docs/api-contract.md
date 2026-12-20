@@ -15,7 +15,7 @@ Nov 5, 2026 · diperbarui Nov 6, 2026 dan Des 13, 2026 (FCM) · @Lutfi
 **Keputusan yang sudah diambil**
 
 - Database: PostgreSQL dengan REST API buatan sendiri (opsi A). Firebase tidak dipakai untuk menyimpan data.
-- Notifikasi (13 Des 2026, mengikuti Praktikum 3): dikirim lewat Firebase Cloud Messaging (FCM), khusus untuk notifikasi. Riwayat notifikasi tetap disimpan di PostgreSQL dan dibaca lewat `GET /notifications`. Polling 30 detik tetap ada sampai FCM terbukti bekerja di HP.
+- Notifikasi (13 Des 2026, mengikuti Praktikum 3): dikirim lewat Firebase Cloud Messaging (FCM), khusus untuk notifikasi. Riwayat notifikasi tetap disimpan di PostgreSQL dan dibaca lewat `GET /notifications`. FCM terbukti bekerja di HP (20 Des 2026), dan polling 30 detik sudah dilepas.
 - Satu jenis akun untuk semua pengguna. Hak mengelola UKM ditentukan oleh tabel kepengurusan `ukm_admins`, sesuai komentar di model `User` pada kode. Satu akun khusus (`is_superadmin`) boleh membuat UKM.
 - Oprec (6 Nov 2026): pendaftar mengisi nomor WhatsApp di form; berkas yang diminta ditentukan admin per oprec sebagai slot (mis. Pas Foto, KTM, CV), satu berkas per slot; syarat pendaftaran dan syarat dan ketentuan disimpan sebagai daftar poin.
 

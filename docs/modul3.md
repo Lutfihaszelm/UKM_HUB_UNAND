@@ -40,7 +40,7 @@ Pilih **A**. Pilih B hanya bila dosen menyetujui. Pakai C hanya sebagai cadangan
 1. Backend dibangun oleh partner (Express); website admin dibuat sendiri. Spesifikasi untuk partner ada di dokumen seluruh modul.
 2. API dibuat sendiri oleh tim (opsi A), bukan disediakan dosen.
 3. Supabase tidak dipakai.
-4. Notifikasi: lewat Firebase Cloud Messaging (diubah 13 Des 2026); polling tetap ada sampai FCM terbukti (lihat bagian Integrasi ke Flutter).
+4. Notifikasi: lewat Firebase Cloud Messaging (diubah 13 Des 2026); FCM terbukti di HP pada 20 Des 2026, dan polling sudah dilepas.
 
 ## Desain database
 
@@ -627,7 +627,7 @@ Tahap 1 sampai 3 memenuhi CRUD lengkap, notifikasi, dan fitur perangkat (file pi
 - [x] Backend dibangun oleh partner dengan Express; website admin dibuat sendiri. Spesifikasi untuk partner ada di dokumen seluruh modul.
 - [x] API dibuat sendiri oleh tim (opsi A), bukan disediakan dosen.
 - [x] Supabase tidak dipakai.
-- [x] Notifikasi lewat FCM (13 Des 2026, menggantikan keputusan polling); polling dilepas setelah FCM terbukti.
+- [x] Notifikasi lewat FCM (13 Des 2026, menggantikan keputusan polling); FCM terbukti di HP pada 20 Des 2026, dan polling sudah dilepas.
 - [x] `GET /oprec` dipertahankan, dan `GET /posts` juga mengembalikan data oprec (dokumen seluruh modul).
 - [x] Edit dan batal pendaftaran hanya saat status `menunggu` (diputuskan).
 - [x] Nomor WhatsApp disimpan per pendaftaran di kolom `whatsapp` (diputuskan 6 Nov 2026).
