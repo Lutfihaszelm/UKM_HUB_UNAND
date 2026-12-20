@@ -526,6 +526,7 @@ class OprecListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final closed = post.isClosed;
+    final canRegister = !closed && !post.isOrganizer;
 
     return Material(
       color: AppColors.surfaceCard,
@@ -591,7 +592,7 @@ class OprecListCard extends StatelessWidget {
                           child: FilledButton(
                             onPressed: onTap,
                             style: FilledButton.styleFrom(
-                              backgroundColor: closed
+                              backgroundColor: !canRegister
                                   ? AppColors.iconMuted
                                   : AppColors.brandGreen,
                               foregroundColor: Colors.white,
@@ -599,7 +600,7 @@ class OprecListCard extends StatelessWidget {
                               shape: const StadiumBorder(),
                             ),
                             child: Text(
-                              closed ? 'LIHAT DETAIL' : 'DAFTAR',
+                              canRegister ? 'DAFTAR' : 'LIHAT DETAIL',
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,

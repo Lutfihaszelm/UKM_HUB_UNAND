@@ -122,6 +122,11 @@ class FakeOprecRepository implements OprecRepository {
   }) async {
     await _simulateRequest();
 
+    if (post.isOrganizer) {
+      throw const RegistrationException(
+        'Kamu pengurus UKM ini, jadi tidak perlu mendaftar.',
+      );
+    }
     if (post.isClosed) {
       throw const RegistrationException(_closed);
     }
