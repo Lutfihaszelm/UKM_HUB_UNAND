@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ukm_hub/ui/auth/widgets/login_screen.dart';
 import 'package:ukm_hub/ui/auth/widgets/register_screen.dart';
@@ -10,7 +9,6 @@ import 'package:ukm_hub/ui/jelajahi_ukm/widgets/feed_screen.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/notification_screen.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_detail_screen.dart';
 import 'package:ukm_hub/ui/jelajahi_ukm/widgets/ukm_post_detail_screen.dart';
-import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/ui/core/themes/oprec_theme.dart';
 import 'package:ukm_hub/ui/oprec/widgets/my_registrations_screen.dart';
@@ -86,14 +84,9 @@ class AppRoutes {
         final args = settings.arguments;
         if (args is OprecPost) {
           return MaterialPageRoute<void>(
-            builder: (_) => Consumer(
-              builder: (context, ref, _) => Theme(
-                data: buildOprecTheme(),
-                child: OprecDetailScreen(
-                  post: args,
-                  repository: ref.read(oprecRepositoryProvider),
-                ),
-              ),
+            builder: (_) => Theme(
+              data: buildOprecTheme(),
+              child: OprecDetailScreen(post: args),
             ),
             settings: settings,
           );

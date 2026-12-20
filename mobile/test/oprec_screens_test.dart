@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ukm_hub/config/oprec_providers.dart';
 import 'package:ukm_hub/data/repositories/fake_oprec_repository.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/ui/core/themes/oprec_theme.dart';
@@ -41,8 +43,14 @@ final _post = OprecPost(
   terms: const ['Wajib hadir tepat waktu.'],
 );
 
-Widget _wrap(Widget child) =>
-    MaterialApp(theme: buildOprecTheme(), home: child);
+Widget _wrap(Widget child) => ProviderScope(
+      overrides: [
+        oprecRepositoryProvider.overrideWithValue(
+          FakeOprecRepository(latency: Duration.zero),
+        ),
+      ],
+      child: MaterialApp(theme: buildOprecTheme(), home: child),
+    );
 
 void main() {
   setUp(() {
@@ -54,10 +62,7 @@ void main() {
   testWidgets('Detail oprec menampilkan kartu syarat, berkas, dan S&K',
       (tester) async {
     _ignoreOverflow();
-    await tester.pumpWidget(_wrap(OprecDetailScreen(
-      post: _post,
-      repository: FakeOprecRepository(latency: Duration.zero),
-    )));
+    await tester.pumpWidget(_wrap(OprecDetailScreen(post: _post)));
 
     await tester.drag(find.text('MAPALA'), const Offset(0, -500));
     await tester.pumpAndSettle();
@@ -80,10 +85,7 @@ void main() {
   testWidgets('Form menampilkan satu slot per berkas yang diminta oprec',
       (tester) async {
     _ignoreOverflow();
-    await tester.pumpWidget(_wrap(OprecFormScreen(
-      post: _post,
-      repository: FakeOprecRepository(latency: Duration.zero),
-    )));
+    await tester.pumpWidget(_wrap(OprecFormScreen(post: _post)));
 
     expect(find.text('Formulir Pendaftaran'), findsOneWidget);
     for (final label in ['Nama', 'NIM', 'Program Studi', 'No.WhatsApp']) {
@@ -125,10 +127,7 @@ void main() {
       requiredFiles: _post.requiredFiles,
       isOrganizer: true,
     );
-    await tester.pumpWidget(_wrap(OprecDetailScreen(
-      post: organizerPost,
-      repository: FakeOprecRepository(latency: Duration.zero),
-    )));
+    await tester.pumpWidget(_wrap(OprecDetailScreen(post: organizerPost)));
     await tester.pumpAndSettle();
 
     expect(find.text('DAFTAR SEKARANG'), findsNothing);

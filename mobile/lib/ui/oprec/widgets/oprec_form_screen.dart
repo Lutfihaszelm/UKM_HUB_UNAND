@@ -1,48 +1,25 @@
-import 'dart:async';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ukm_hub/domain/models/oprec_post.dart';
 import 'package:ukm_hub/domain/models/registration.dart';
-import 'package:ukm_hub/data/repositories/oprec_repository.dart';
 import 'package:ukm_hub/ui/core/themes/app_colors.dart';
+import 'package:ukm_hub/ui/oprec/view_models/oprec_form_view_model.dart';
 import 'package:ukm_hub/utils/validators.dart';
 
-class _PickedFile {
-  final XFile file;
-  final int size;
-  final Uint8List? preview;
-  final String? error;
-
-  const _PickedFile({
-    required this.file,
-    required this.size,
-    this.preview,
-    this.error,
-  });
-}
-
-class OprecFormScreen extends StatefulWidget {
+class OprecFormScreen extends ConsumerStatefulWidget {
   final OprecPost post;
-  final OprecRepository repository;
   final Registration? initial;
 
-  const OprecFormScreen({
-    super.key,
-    required this.post,
-    required this.repository,
-    this.initial,
-  });
+  const OprecFormScreen({super.key, required this.post, this.initial});
 
   @override
-  State<OprecFormScreen> createState() => _OprecFormScreenState();
+  ConsumerState<OprecFormScreen> createState() => _OprecFormScreenState();
 }
 
-class _OprecFormScreenState extends State<OprecFormScreen> {
-  static const _maxFileBytes = 2 * 1024 * 1024;
-
+class _OprecFormScreenState extends ConsumerState<OprecFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _nimController = TextEditingController();
@@ -51,17 +28,20 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
   final _motivationController = TextEditingController();
   final _imagePicker = ImagePicker();
 
-  final Map<String, _PickedFile> _picked = {};
-  bool _isSubmitting = false;
+  late final _provider = oprecFormProvider((
+    post: widget.post,
+    initial: widget.initial,
+  ));
 
-  List<RequiredFile> get _slots => widget.post.requiredFiles;
+  OprecFormViewModel get _viewModel => ref.read(_provider.notifier);
 
-  bool get _isEdit => widget.initial != null;
-
-  late final Map<String, RegistrationFile> _existing = {
-    for (final file in widget.initial?.files ?? const <RegistrationFile>[])
-      file.requiredFileId: file,
-  };
+  OprecFormFields get _fields => (
+    name: _nameController.text,
+    nim: _nimController.text,
+    prodi: _prodiController.text,
+    whatsapp: _whatsappController.text,
+    motivation: _motivationController.text,
+  );
 
   @override
   void initState() {
@@ -76,19 +56,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     }
   }
 
-  String? _changed(TextEditingController controller, String old) {
-    final value = controller.text.trim();
-    return value == old ? null : value;
-  }
-
-  bool get _isFormValid =>
-      Validators.name(_nameController.text) == null &&
-      Validators.nim(_nimController.text) == null &&
-      Validators.prodi(_prodiController.text) == null &&
-      Validators.whatsapp(_whatsappController.text) == null &&
-      Validators.motivation(_motivationController.text) == null &&
-      _slots.every((slot) => _validateSlot(slot) == null);
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -99,18 +66,6 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     super.dispose();
   }
 
-  String? _validateSlot(RequiredFile slot) {
-    final picked = _picked[slot.id];
-    if (picked == null) {
-      if (_existing.containsKey(slot.id)) return null;
-      return slot.isRequired ? 'Berkas wajib diunggah' : null;
-    }
-    return picked.error;
-  }
-
-  static String _extensionOf(String name) =>
-      name.contains('.') ? name.split('.').last.toLowerCase() : '';
-
   Future<void> _pickFromFiles(
     RequiredFile slot,
     FormFieldState<void> field,
@@ -120,7 +75,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
       allowedExtensions: slot.accept.extensions,
     );
     if (file == null) return;
-    await _setFile(slot, field, file.xFile);
+    await _attach(slot, field, file.xFile);
   }
 
   Future<void> _pickFromCamera(
@@ -134,7 +89,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
         imageQuality: 85,
       );
       if (photo == null) return;
-      await _setFile(slot, field, photo);
+      await _attach(slot, field, photo);
     } on PlatformException {
       _showMessage(
         'Kamera tidak bisa dibuka. Periksa izin kamera.',
@@ -143,37 +98,17 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     }
   }
 
-  Future<void> _setFile(
+  Future<void> _attach(
     RequiredFile slot,
     FormFieldState<void> field,
     XFile file,
   ) async {
-    final size = await file.length();
-    final extension = _extensionOf(file.name);
-    String? error;
-    if (!slot.accept.extensions.contains(extension)) {
-      error = 'Berkas harus ${slot.accept.label}';
-    } else if (size > _maxFileBytes) {
-      error = 'Ukuran berkas maksimal 2 MB';
-    }
-    final isImage =
-        error == null && FileAccept.image.extensions.contains(extension);
-    final preview = isImage ? await file.readAsBytes() : null;
-
-    if (!mounted) return;
-    setState(
-      () => _picked[slot.id] = _PickedFile(
-        file: file,
-        size: size,
-        preview: preview,
-        error: error,
-      ),
-    );
-    field.didChange(null);
+    await _viewModel.attachFile(slot, file);
+    if (mounted) field.didChange(null);
   }
 
   void _removeFile(RequiredFile slot, FormFieldState<void> field) {
-    setState(() => _picked.remove(slot.id));
+    _viewModel.removeFile(slot);
     field.didChange(null);
   }
 
@@ -191,69 +126,22 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-
-    final initial = widget.initial;
-    final files = _picked.map(
-      (slotId, picked) => MapEntry(slotId, picked.file),
-    );
-    String? name, nim, prodi, whatsapp, motivation;
-    if (initial != null) {
-      name = _changed(_nameController, initial.name);
-      nim = _changed(_nimController, initial.nim);
-      prodi = _changed(_prodiController, initial.prodi);
-      whatsapp = _changed(_whatsappController, initial.whatsapp);
-      motivation = _changed(_motivationController, initial.motivation);
-      final nothingChanged =
-          [name, nim, prodi, whatsapp, motivation].every((v) => v == null) &&
-          files.isEmpty;
-      if (nothingChanged) {
-        _showMessage('Belum ada data yang diubah.');
-        return;
-      }
-    }
-
-    setState(() => _isSubmitting = true);
-
-    try {
-      final Future<Registration> request = initial == null
-          ? widget.repository.submitRegistration(
-              post: widget.post,
-              name: _nameController.text.trim(),
-              nim: _nimController.text.trim(),
-              prodi: _prodiController.text.trim(),
-              whatsapp: _whatsappController.text.trim(),
-              motivation: _motivationController.text.trim(),
-              files: files,
-            )
-          : widget.repository.updateRegistration(
-              initial.id,
-              name: name,
-              nim: nim,
-              prodi: prodi,
-              whatsapp: whatsapp,
-              motivation: motivation,
-              files: files.isEmpty ? null : files,
-            );
-      final registration = await request.timeout(const Duration(seconds: 15));
-
-      if (!mounted) return;
-      Navigator.pop(context, registration);
-    } on RegistrationException catch (e) {
-      _showMessage(e.message, isError: true);
-    } on TimeoutException {
-      _showMessage(
-        'Server terlalu lama merespons. Coba lagi beberapa saat.',
-        isError: true,
-      );
-    } catch (_) {
-      _showMessage('Terjadi kesalahan tak terduga. Coba lagi.', isError: true);
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+    final result = await _viewModel.submit(_fields);
+    if (!mounted) return;
+    switch (result) {
+      case OprecSubmitted(:final registration):
+        Navigator.pop(context, registration);
+      case OprecSubmitRejected(:final message, :final isError):
+        _showMessage(message, isError: isError);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(_provider);
+    final viewModel = _viewModel;
+    final isEdit = viewModel.isEdit;
+
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(gradient: AppColors.oprecFormGradient),
@@ -277,7 +165,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 220),
                     child: Text(
-                      _isEdit ? 'Ubah Pendaftaran' : 'Formulir Pendaftaran',
+                      isEdit ? 'Ubah Pendaftaran' : 'Formulir Pendaftaran',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textOnButton,
@@ -334,12 +222,12 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                     multiline: true,
                   ),
                 ),
-                for (final slot in _slots)
+                for (final slot in viewModel.slots)
                   _LabeledField(
                     label: slot.isRequired
                         ? slot.label
                         : '${slot.label} (opsional)',
-                    child: _buildFileSlot(slot),
+                    child: _buildFileSlot(slot, state),
                   ),
                 const SizedBox(height: 10),
                 FilledButton(
@@ -358,8 +246,8 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                       letterSpacing: 0.3,
                     ),
                   ),
-                  onPressed: (_isFormValid && !_isSubmitting) ? _submit : null,
-                  child: _isSubmitting
+                  onPressed: viewModel.canSubmit(_fields) ? _submit : null,
+                  child: state.isSubmitting
                       ? const SizedBox(
                           width: 22,
                           height: 22,
@@ -368,7 +256,7 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
                             color: AppColors.textOnButton,
                           ),
                         )
-                      : Text(_isEdit ? 'SIMPAN PERUBAHAN' : 'KONFIRMASI'),
+                      : Text(isEdit ? 'SIMPAN PERUBAHAN' : 'KONFIRMASI'),
                 ),
               ],
             ),
@@ -436,14 +324,14 @@ class _OprecFormScreenState extends State<OprecFormScreen> {
     );
   }
 
-  Widget _buildFileSlot(RequiredFile slot) {
+  Widget _buildFileSlot(RequiredFile slot, OprecFormState state) {
     return FormField<void>(
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      validator: (_) => _validateSlot(slot),
+      validator: (_) => _viewModel.slotError(slot),
       builder: (field) => _FileSlotCard(
         accept: slot.accept,
-        picked: _picked[slot.id],
-        existingName: _existing[slot.id]?.name,
+        picked: state.picked[slot.id],
+        existingName: _viewModel.existingFileName(slot.id),
         errorText: field.errorText,
         onPickFile: () => _pickFromFiles(slot, field),
         onCamera: slot.accept.allowsCamera
@@ -486,7 +374,7 @@ class _LabeledField extends StatelessWidget {
 
 class _FileSlotCard extends StatelessWidget {
   final FileAccept accept;
-  final _PickedFile? picked;
+  final PickedSlotFile? picked;
 
   final String? existingName;
   final String? errorText;
@@ -609,7 +497,7 @@ class _FileSlotCard extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  final _PickedFile? picked;
+  final PickedSlotFile? picked;
   const _Thumbnail({required this.picked});
 
   @override
