@@ -13,14 +13,11 @@ import 'package:ukm_hub/data/services/storage_service.dart';
 import 'package:ukm_hub/domain/models/notification_item.dart';
 import 'package:ukm_hub/routing/app_routes.dart';
 
-class NotificationPollingService {
-  NotificationPollingService._();
+class NotificationService {
+  NotificationService._();
 
-  static final NotificationPollingService instance =
-      NotificationPollingService._();
+  static final NotificationService instance = NotificationService._();
 
-  static const int _kForegroundServiceNotificationId = 9001;
-  static const String _kServiceChannelId = 'ukm_hub_sync_service';
   static const String _kAlertChannelId = 'ukm_hub_alerts';
 
   static const int _kMaxRememberedIds = 200;
@@ -29,14 +26,11 @@ class NotificationPollingService {
       FlutterLocalNotificationsPlugin();
   final Set<String> _shownIds = <String>{};
 
-  Timer? _timer;
   bool _initialized = false;
-  bool _isPolling = false;
+  bool _isFetching = false;
 
   GlobalKey<NavigatorState>? navigatorKey;
   VoidCallback? onNotificationsUpdated;
-
-  bool get isRunning => _timer?.isActive ?? false;
 
   bool get _isAndroidPlatform =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -65,68 +59,44 @@ class NotificationPollingService {
     }
   }
 
-  Future<void> start({
-    NotificationRepository? repository,
-    Duration interval = ApiConfig.notificationPollInterval,
-  }) async {
+  Future<void> startSession({NotificationRepository? repository}) async {
     final token = StorageService.instance.authToken?.trim();
     if (token == null || token.isEmpty) return;
 
     await ensureInitialized();
-    await _startAndroidForegroundService();
-
-    _timer?.cancel();
-    final activeRepo = repository ?? RemoteNotificationRepository(ApiClient());
-
-    await pollOnce(repository: activeRepo);
-
-    _timer = Timer.periodic(interval, (_) {
-      unawaited(pollOnce(repository: activeRepo));
-    });
+    await markExistingAsShown(
+      repository ?? RemoteNotificationRepository(ApiClient()),
+    );
   }
 
-  Future<void> stop() async {
-    _timer?.cancel();
-    _timer = null;
-    _shownIds.clear();
+  void endSession() => _shownIds.clear();
 
-    if (!_isAndroidPlatform) return;
+  Future<void> markExistingAsShown(NotificationRepository repository) async {
+    if (_isFetching) return;
+    _isFetching = true;
     try {
-      final androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.stopForegroundService();
+      await _markLatestAsShown(repository);
     } catch (_) {
+    } finally {
+      _isFetching = false;
     }
   }
 
-  Future<int> pollOnce({
+  Future<int> showNew({
     required NotificationRepository repository,
     Future<void> Function(NotificationItem item)? localPresenter,
   }) async {
-    if (_isPolling) return 0;
-    _isPolling = true;
+    if (_isFetching) return 0;
+    _isFetching = true;
 
     try {
-      if (_shownIds.isEmpty) {
-        _shownIds.addAll(StorageService.instance.shownNotificationIds);
-      }
-
       final savedSince = StorageService.instance.lastNotificationServerTime;
-
       if (savedSince == null || savedSince.isEmpty) {
-        final initialPage = await repository.fetchNotifications(limit: 50);
-        await StorageService.instance.setLastNotificationServerTime(
-          initialPage.serverTime.toUtc().toIso8601String(),
-        );
-        for (final item in initialPage.items) {
-          _shownIds.add(item.id);
-        }
-        await _persistShownIds();
+        await _markLatestAsShown(repository);
         return 0;
       }
 
+      _loadShownIds();
       final sinceUtc = DateTime.tryParse(savedSince)?.toUtc();
       final page = await repository.fetchNotifications(
         since: sinceUtc?.subtract(ApiConfig.notificationSinceOverlap),
@@ -163,7 +133,28 @@ class NotificationPollingService {
     } catch (_) {
       return 0;
     } finally {
-      _isPolling = false;
+      _isFetching = false;
+    }
+  }
+
+  Future<void> _markLatestAsShown(NotificationRepository repository) async {
+    _loadShownIds();
+    final page = await repository.fetchNotifications(limit: 50);
+    await StorageService.instance.setLastNotificationServerTime(
+      page.serverTime.toUtc().toIso8601String(),
+    );
+    for (final item in page.items) {
+      _shownIds.add(item.id);
+    }
+    await _persistShownIds();
+    if (page.items.isNotEmpty) {
+      onNotificationsUpdated?.call();
+    }
+  }
+
+  void _loadShownIds() {
+    if (_shownIds.isEmpty) {
+      _shownIds.addAll(StorageService.instance.shownNotificationIds);
     }
   }
 
@@ -175,35 +166,6 @@ class NotificationPollingService {
         ..addAll(keep);
     }
     await StorageService.instance.setShownNotificationIds(_shownIds.toList());
-  }
-
-  Future<void> _startAndroidForegroundService() async {
-    if (!_isAndroidPlatform) return;
-    try {
-      final androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.startForegroundService(
-        id: _kForegroundServiceNotificationId,
-        title: 'UKM Hub Unand',
-        body: 'Sinkronisasi notifikasi UKM aktif',
-        notificationDetails: const AndroidNotificationDetails(
-          _kServiceChannelId,
-          'Sinkronisasi UKM Hub',
-          channelDescription:
-              'Menjaga pembaruan notifikasi UKM tetap berjalan tanpa FCM.',
-          importance: Importance.low,
-          priority: Priority.low,
-          ongoing: true,
-          showWhen: false,
-        ),
-        foregroundServiceTypes: {
-          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
-        },
-      );
-    } catch (_) {
-    }
   }
 
   Future<void> _showAndroidNotification(NotificationItem item) async {

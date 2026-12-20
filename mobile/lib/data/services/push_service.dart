@@ -4,14 +4,14 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:ukm_hub/data/repositories/notification_repository.dart';
 import 'package:ukm_hub/data/services/api_client.dart';
-import 'package:ukm_hub/data/services/notification_polling_service.dart';
+import 'package:ukm_hub/data/services/notification_service.dart';
 
 class PushService {
   PushService._();
 
   static final PushService instance = PushService._();
 
-  final _polling = NotificationPollingService.instance;
+  final _notifications = NotificationService.instance;
   final _subscriptions = <StreamSubscription<dynamic>>[];
   String? _fid;
 
@@ -23,7 +23,7 @@ class PushService {
       _subscriptions.addAll([
         messaging.onRegistered.listen(_sendFid),
         FirebaseMessaging.onMessage.listen(
-          (_) => _polling.pollOnce(
+          (_) => _notifications.showNew(
             repository: RemoteNotificationRepository(ApiClient()),
           ),
         ),
@@ -66,7 +66,7 @@ class PushService {
     }
   }
 
-  Future<void> _open(RemoteMessage message) => _polling.openNotification({
+  Future<void> _open(RemoteMessage message) => _notifications.openNotification({
     ...message.data,
     'id': message.data['notification_id'],
   });

@@ -36,8 +36,6 @@ class ApiConfig {
     return trimmed;
   }
 
-  static const Duration notificationPollInterval = Duration(seconds: 30);
-
   static const Duration notificationSinceOverlap = Duration(minutes: 1);
 
   static const Duration httpTimeout = Duration(seconds: 15);
