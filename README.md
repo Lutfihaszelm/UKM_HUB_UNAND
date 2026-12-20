@@ -24,7 +24,7 @@ Data utama disimpan di server (PostgreSQL). Firebase hanya dipakai untuk notifik
 | --- | --- | --- |
 | `mobile/` | Aplikasi untuk mahasiswa | Flutter, Riverpod, Dio, sqflite, firebase_messaging |
 | `backend/` | REST API `/api/v1` untuk mobile dan website admin | Node.js, Express, PostgreSQL, firebase-admin |
-| `admin-web/` | Website pengurus UKM (belum dibuat) | React |
+| `admin-web/` | Website pengurus UKM: halaman dipisah per modul untuk demo (lihat `admin-web/README.md`) | React, Vite |
 | `docs/` | PRD, kontrak API dan database (`api-contract.md`, acuan utama), detail Modul 3 (`modul3.md`), panduan demo (`panduan-demo.md`) | |
 | `tools/` | Skrip bantu, mis. mengubah status pendaftaran sebagai pengurus untuk demo notifikasi | PowerShell |
 
@@ -74,6 +74,14 @@ cp .env.example .env      # isi password PostgreSQL
 npm install
 npm run db:reset          # buat tabel dan isi data awal
 npm run dev               # http://localhost:3000/api/v1
+```
+
+**Website admin** (detail di `admin-web/README.md`):
+
+```bash
+cd admin-web
+npm install
+npm run dev               # http://localhost:5173, memakai server Railway
 ```
 
 ## Server bersama (Railway)
